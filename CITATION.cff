@@ -1,18 +1,11 @@
 cff-version: 1.2.0
-message: "If you use PhotoCat Studio in your research or teaching, please cite it using these metadata."
-type: software
-title: "PhotoCat Studio: A browser-based workbench for nonlinear photocatalytic kinetics, methodological diagnostics, and energy figures-of-merit"
-version: 3.3.1
-date-released: 2026-12-03
+message: "If you use this software, please cite it as below."
+title: "PhotoCat Studio"
+version: 3.3.2
+date-released: 2026-12-04
 license: MIT
+repository-code: "https://github.com/manibharathimku-ctrl/photocat-studio"
 authors:
-  - family-names: "Muthuraja"
-    given-names: "Ramesh Babu"
-    alias: "M. Ramesh Babu"
-    orcid: "https://orcid.org/0000-0000-0000-0000"
-keywords:
-  - photocatalysis
-  - UV-Vis spectroscopy
-  - nonlinear regression
-  - chemical kinetics
-  - electrical energy per order
+  - family-names: "Subramaniam"
+    given-names: "Mani Bharathi"
+    orcid: "https://orcid.org/0009-0003-3378-9431"
