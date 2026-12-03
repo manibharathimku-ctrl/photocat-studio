@@ -2,6 +2,7 @@ cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
 title: "PhotoCat Studio"
 version: 3.3.2
+doi: 10.5281/zenodo.24796247
 date-released: 2026-12-04
 license: MIT
 repository-code: "https://github.com/manibharathimku-ctrl/photocat-studio"
