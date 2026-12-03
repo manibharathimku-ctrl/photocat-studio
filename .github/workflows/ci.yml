@@ -1,0 +1,32 @@
+name: PhotoCat Studio CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  unit-tests-js:
+    name: JavaScript Unit Tests (Node.js)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Run core kinetic & parser unit tests
+        run: npm test
+
+  scipy-validation:
+    name: Independent SciPy Numerical Benchmark
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install scientific Python dependencies
+        run: pip install numpy pandas scipy
+      - name: Run SciPy curve_fit validation benchmark
+        run: python validation/validate_photocat_v3_3_1.py --csv data/sample_MB_UVVis_matrix.csv --out validation/ci_validation_report.csv

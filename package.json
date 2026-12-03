@@ -1,0 +1,22 @@
+{
+  "name": "photocat-studio",
+  "version": "3.3.1",
+  "description": "Browser-based workbench for nonlinear photocatalytic kinetics, methodological diagnostics, and IUPAC E_EO analysis.",
+  "main": "src/kinetics.js",
+  "scripts": {
+    "test": "node --test tests/kinetics.test.js"
+  },
+  "keywords": [
+    "photocatalysis",
+    "uv-vis",
+    "nonlinear-regression",
+    "chemical-kinetics",
+    "electrical-energy-per-order",
+    "scientific-software"
+  ],
+  "author": "M. Ramesh Babu",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,2989 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhotoCat Studio v3.3.1 — UV-Vis Photocatalytic Kinetics, Scavenger &amp; Energy Analyzer</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SheetJS for Excel/CSV Read & 5-Sheet Export -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <!-- Google Fonts: Cormorant Garamond, Inter, JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            serif: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            ink: {
+              900: '#111827',
+              700: '#374151',
+              500: '#6b7280',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f8f9fa;
+      color: #111827;
+    }
+    .studio-card {
+      background: #ffffff;
+      border: 1px solid #e5e7eb;
+      border-radius: 0.625rem;
+      box-shadow: 0 1px 2px rgba(17, 24, 39, 0.03);
+    }
+    .dropzone-active {
+      border-color: #111827 !important;
+      background-color: #f3f4f6 !important;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f3f4f6;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #d1d5db;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #9ca3af;
+    }
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: 1px solid #d1d5db;
+      padding: 0;
+      border-radius: 4px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-gray-200 selection:text-ink-900">
+
+  <!-- Non-Blocking Toast Notification -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden transition-all duration-200 max-w-md">
+    <div class="bg-ink-900 text-white px-4 py-3 rounded-lg shadow-xl border border-gray-700 flex items-start gap-2.5 text-xs leading-relaxed">
+      <span id="toastIcon" class="font-mono font-bold text-emerald-400 mt-0.5">✓</span>
+      <span id="toastMessage">Workspace ready.</span>
+    </div>
+  </div>
+
+  <!-- Non-Blocking Confirmation Modal -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden bg-black/35 backdrop-blur-[1px] flex items-center justify-center p-4">
+    <div class="bg-white border border-gray-200 rounded-xl shadow-2xl max-w-sm w-full p-5 space-y-4">
+      <h3 id="confirmModalTitle" class="font-serif text-xl font-bold text-ink-900">Confirm Action</h3>
+      <p id="confirmModalBody" class="text-xs text-gray-600 leading-relaxed"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button onclick="closeConfirmModal()" class="px-3 py-1.5 text-xs font-medium rounded-md border border-gray-300 text-gray-700 hover:bg-gray-50 cursor-pointer">Cancel</button>
+        <button id="confirmModalActionBtn" class="px-3.5 py-1.5 text-xs font-semibold rounded-md bg-ink-900 text-white hover:bg-gray-800 cursor-pointer">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Academic Workbench Header -->
+  <header class="bg-white border-b border-gray-200 sticky top-0 z-30">
+    <div class="max-w-[1580px] mx-auto px-4 sm:px-6 py-3 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-lg bg-ink-900 text-white flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 19h18M4 17c2.8 0 4.2-11.5 7.2-11.5S15.6 17 20 17" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2.5 2.5" d="M11.2 4v15" opacity="0.65" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <h1 class="font-serif text-2xl font-bold tracking-tight text-ink-900 leading-none">PhotoCat Studio <span class="italic font-semibold text-gray-500">v3.3.1</span></h1>
+            <span class="text-[10px] font-mono font-semibold uppercase tracking-widest px-2 py-0.5 rounded bg-gray-100 text-gray-700 border border-gray-200">Peer-Review Grade Kinetics &bull; k<sub>BET</sub> &bull; E<sub>EO</sub></span>
+          </div>
+          <p class="text-[11px] text-gray-500 mt-0.5">Gauss–Newton nonlinear PFO (approx. 95% CI), 4-model RMSE comparison, Beer–Lambert &amp; self-sensitization guardrails, and vector SVG export</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="autoSaveBadge" class="text-[11px] font-mono text-gray-500 px-2 py-1 rounded bg-gray-50 border border-gray-200">Auto-saved</span>
+        <button onclick="loadDemoPreset(1)" class="px-2.5 py-1.5 text-xs font-medium rounded-md bg-white text-ink-900 border border-gray-300 hover:bg-gray-50 transition cursor-pointer">
+          Demo 1: MB + CuO/ZnO
+        </button>
+        <button onclick="loadDemoPreset(2)" class="px-2.5 py-1.5 text-xs font-medium rounded-md bg-white text-ink-900 border border-gray-300 hover:bg-gray-50 transition cursor-pointer">
+          Demo 2: Tetracycline (PZO)
+        </button>
+        <button onclick="confirmResetWorkspace()" class="px-2.5 py-1.5 text-xs font-medium rounded-md bg-white text-red-700 border border-red-200 hover:bg-red-50 transition cursor-pointer">
+          Reset Workspace
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Two-Column Responsive Layout -->
+  <div class="flex-1 max-w-[1580px] w-full mx-auto px-4 sm:px-6 py-5 flex flex-col lg:flex-row gap-6 items-start">
+
+    <!-- =================================================================== -->
+    <!-- LEFT SIDEBAR: TABBED EXPERIMENTAL WORKBENCH CONTROLS                -->
+    <!-- =================================================================== -->
+    <aside class="w-full lg:w-[430px] xl:w-[445px] shrink-0 space-y-4 lg:sticky lg:top-[76px]">
+
+      <!-- Sidebar Navigation Tabs -->
+      <nav class="studio-card p-1.5 grid grid-cols-6 gap-1 text-[10.5px] font-semibold">
+        <button id="sideTab_series" onclick="switchSidebarTab('series')" class="py-2 px-0.5 rounded-md bg-ink-900 text-white transition cursor-pointer text-center truncate">Series</button>
+        <button id="sideTab_upload" onclick="switchSidebarTab('upload')" class="py-2 px-0.5 rounded-md text-gray-600 hover:bg-gray-100 transition cursor-pointer text-center truncate">Upload</button>
+        <button id="sideTab_reactor" onclick="switchSidebarTab('reactor')" class="py-2 px-0.5 rounded-md text-gray-600 hover:bg-gray-100 transition cursor-pointer text-center truncate">Reactor</button>
+        <button id="sideTab_assays" onclick="switchSidebarTab('assays')" class="py-2 px-0.5 rounded-md text-gray-600 hover:bg-gray-100 transition cursor-pointer text-center truncate">Assays</button>
+        <button id="sideTab_materials" onclick="switchSidebarTab('materials')" class="py-2 px-0.5 rounded-md text-gray-600 hover:bg-gray-100 transition cursor-pointer text-center truncate">Select</button>
+        <button id="sideTab_style" onclick="switchSidebarTab('style')" class="py-2 px-0.5 rounded-md text-gray-600 hover:bg-gray-100 transition cursor-pointer text-center truncate">Style</button>
+      </nav>
+
+      <!-- Active Series Context Bar -->
+      <div class="studio-card px-3.5 py-2.5 flex items-center justify-between gap-2 bg-gray-50/70">
+        <div class="min-w-0">
+          <div class="text-[10px] font-mono uppercase tracking-wider text-gray-500">Active Series (Panel a &amp; Upload Target)</div>
+          <select id="activeSeriesQuickSelect" onchange="selectActiveSeries(this.value)" class="mt-0.5 w-full text-xs font-semibold text-ink-900 bg-transparent focus:outline-none cursor-pointer truncate"></select>
+        </div>
+        <button onclick="addNewSeries()" class="px-2.5 py-1.5 text-[11px] font-semibold rounded-md bg-ink-900 text-white hover:bg-gray-800 shrink-0 cursor-pointer">+ Add Series</button>
+      </div>
+
+      <!-- TAB 1: SERIES & POLLUTANT / SPECTRAL DIAGNOSTICS -->
+      <div id="sidePanel_series" class="space-y-4">
+        <section class="studio-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-serif text-lg font-bold text-ink-900">Multi-Catalyst Series</h2>
+            <span id="seriesCountBadge" class="text-[11px] font-mono text-gray-500">0 series</span>
+          </div>
+          <div id="seriesListContainer" class="space-y-2 max-h-[290px] overflow-y-auto pr-0.5"></div>
+        </section>
+
+        <section class="studio-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-serif text-lg font-bold text-ink-900">Pollutant &amp; Spectral Guardrails</h2>
+            <span id="pollutantTypeBadge" class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200">Colored Dye</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Pollutant Preset</label>
+              <select id="dyePresetSelect" onchange="applyDyePreset(this.value)" class="w-full px-2.5 py-1.5 text-xs font-medium border border-gray-300 rounded-md bg-white focus:outline-none focus:border-ink-900">
+                <option value="MB">Methylene Blue (664 nm)</option>
+                <option value="RhB">Rhodamine B (554 nm)</option>
+                <option value="MO">Methyl Orange (464 nm)</option>
+                <option value="CR">Congo Red (497 nm)</option>
+                <option value="MG">Malachite Green (617 nm)</option>
+                <option value="CV">Crystal Violet (590 nm)</option>
+                <option value="TC">Tetracycline (357 nm)</option>
+                <option value="CIP">Ciprofloxacin (277 nm)</option>
+                <option value="PHE">Phenol (270 nm)</option>
+                <option value="CUSTOM">Custom Pollutant</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Pollutant Label</label>
+              <input type="text" id="pollutantNameInput" oninput="updateGlobalSetting('pollutantName', this.value)" class="w-full px-2.5 py-1.5 text-xs font-medium border border-gray-300 rounded-md focus:outline-none focus:border-ink-900" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Pollutant Class</label>
+              <select id="pollutantClassSelect" onchange="updateGlobalSetting('isColoredDye', this.value === 'dye')" class="w-full px-2.5 py-1.5 text-xs font-medium border border-gray-300 rounded-md bg-white focus:outline-none focus:border-ink-900">
+                <option value="dye">Colored Dye (Visible-Absorbing)</option>
+                <option value="colorless">Colorless Pollutant / Antibiotic</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Peak Window (nm)</label>
+              <div class="flex items-center gap-1">
+                <input type="number" id="winMinInput" oninput="updateGlobalSetting('winMin', parseFloat(this.value))" class="w-full px-1.5 py-1.5 text-xs font-mono border border-gray-300 rounded-md focus:outline-none focus:border-ink-900" />
+                <span class="text-gray-400 text-xs">–</span>
+                <input type="number" id="winMaxInput" oninput="updateGlobalSetting('winMax', parseFloat(this.value))" class="w-full px-1.5 py-1.5 text-xs font-mono border border-gray-300 rounded-md focus:outline-none focus:border-ink-900" />
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">
+                <span>&lambda;<sub>max</sub> (nm)</span>
+                <label class="inline-flex items-center gap-1 font-normal normal-case cursor-pointer text-gray-600">
+                  <input type="checkbox" id="manualLambdaToggle" onchange="updateGlobalSetting('useManualLambda', this.checked)" class="rounded border-gray-300" /> Override
+                </label>
+              </label>
+              <input type="number" id="manualLambdaInput" step="1" min="200" max="1000" oninput="updateGlobalSetting('manualLambda', parseFloat(this.value))" class="w-full px-2.5 py-1.5 text-xs font-mono border border-gray-300 rounded-md focus:outline-none focus:border-ink-900 disabled:bg-gray-100 disabled:text-gray-400" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Baseline Drift Mode</label>
+              <select id="baselineModeSelect" onchange="updateGlobalSetting('baselineMode', this.value)" class="w-full px-2 py-1.5 text-xs font-medium border border-gray-300 rounded-md bg-white focus:outline-none focus:border-ink-900">
+                <option value="range_750_800">Avg 750–800 nm</option>
+                <option value="custom_wl">Custom Ref &lambda;</option>
+                <option value="min_scan">Min Scan Abs</option>
+                <option value="none">None (Raw)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="manualLambdaSliderWrap" class="hidden">
+            <input type="range" id="manualLambdaSlider" min="220" max="800" step="1" oninput="syncManualLambdaSlider(this.value)" class="w-full accent-gray-900 cursor-pointer" />
+          </div>
+
+          <div id="customBaselineWlBox" class="space-y-1">
+            <div class="flex justify-between text-[10px] font-semibold uppercase tracking-wider text-gray-500">
+              <span>Baseline Ref Wavelength</span>
+              <span id="baselineWlLabel" class="font-mono text-ink-900">780 nm</span>
+            </div>
+            <input type="range" id="baselineWlSlider" min="650" max="850" step="2" value="780" oninput="syncBaselineSlider(this.value)" class="w-full accent-gray-900 cursor-pointer" />
+          </div>
+
+          <!-- Beer-Lambert Low-Absorbance Linearization Toggle -->
+          <div class="pt-2 border-t border-gray-100">
+            <label class="flex items-start gap-2 text-[11px] text-gray-700 cursor-pointer">
+              <input type="checkbox" id="excludeLowAbsToggle" onchange="updateGlobalSetting('excludeLowAbsLin', this.checked)" class="mt-0.5 rounded border-gray-300" />
+              <span><strong>Beer–Lambert Guard:</strong> Exclude light-phase points with A<sub>t</sub> &lt; 0.03 AU from linearized PFO ln(C<sub>0</sub>/C<sub>t</sub>) fit</span>
+            </label>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 2: SMART INSTRUMENT UPLOAD & EDITABLE TIMEPOINTS -->
+      <div id="sidePanel_upload" class="hidden space-y-4">
+        <section class="studio-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-serif text-lg font-bold text-ink-900">Smart Instrument Importer</h2>
+            <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 border border-gray-200">Shimadzu / Cary / JASCO</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-md text-xs font-medium">
+            <button id="uploadModeA_btn" onclick="setUploadMode('batch')" class="py-1.5 px-2 rounded bg-white text-ink-900 shadow-xs cursor-pointer">Mode A: Batch Files</button>
+            <button id="uploadModeB_btn" onclick="setUploadMode('matrix')" class="py-1.5 px-2 rounded text-gray-600 hover:text-ink-900 cursor-pointer">Mode B: Single Matrix</button>
+          </div>
+
+          <div id="uploadModeA_panel">
+            <div id="batchDropZone" class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-ink-900 hover:bg-gray-50 transition cursor-pointer">
+              <input type="file" id="batchFileInput" multiple accept=".csv,.txt,.tsv,.dat" class="hidden" />
+              <p class="text-xs font-semibold text-ink-900">Drop multiple 2-column UV-Vis files (.csv / .txt)</p>
+              <p class="text-[11px] text-gray-500 mt-1">Auto-strips metadata headers &amp; parses times (<code class="font-mono bg-gray-100 px-1 rounded">-30min_dark.csv</code>, <code class="font-mono bg-gray-100 px-1 rounded">0min.csv</code>, <code class="font-mono bg-gray-100 px-1 rounded">1.5h.csv</code>)</p>
+            </div>
+          </div>
+
+          <div id="uploadModeB_panel" class="hidden">
+            <div id="matrixDropZone" class="border-2 border-dashed border-gray-300 rounded-lg p-4 text-center hover:border-ink-900 hover:bg-gray-50 transition cursor-pointer">
+              <input type="file" id="matrixFileInput" accept=".csv,.txt,.tsv,.xlsx,.xls" class="hidden" />
+              <p class="text-xs font-semibold text-ink-900">Drop single multi-column matrix (.xlsx, .xls, .csv, .txt)</p>
+              <p class="text-[11px] text-gray-500 mt-1">Col 1 = Wavelength (nm); Cols 2..N = Absorbance timepoints</p>
+            </div>
+          </div>
+
+          <div id="parserStatusBadge" class="hidden text-[11px] font-mono bg-emerald-50 text-emerald-900 border border-emerald-200 rounded-md px-3 py-2 leading-relaxed"></div>
+        </section>
+
+        <section class="studio-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="font-serif text-lg font-bold text-ink-900 leading-tight">Active Series Timepoints</h2>
+              <p class="text-[11px] text-gray-500">Edit time, Dark/Light phase, include/exclude, and &plusmn;SD.</p>
+            </div>
+            <button onclick="addManualTimepoint()" class="px-2.5 py-1 text-[11px] font-semibold rounded border border-gray-300 bg-white hover:bg-gray-50 text-ink-900 cursor-pointer shrink-0">+ Point</button>
+          </div>
+
+          <div class="border border-gray-200 rounded-md overflow-hidden">
+            <div class="max-h-[340px] overflow-auto">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead class="bg-gray-50 text-gray-600 border-b border-gray-200 sticky top-0 z-10">
+                  <tr>
+                    <th class="py-1.5 px-1 text-center w-6">On</th>
+                    <th class="py-1.5 px-1 font-semibold">Label</th>
+                    <th class="py-1.5 px-1 font-semibold w-12">t(m)</th>
+                    <th class="py-1.5 px-1 font-semibold w-14">Phase</th>
+                    <th class="py-1.5 px-1 font-semibold text-right">A</th>
+                    <th class="py-1.5 px-1 font-semibold w-11">&plusmn;SD</th>
+                    <th class="py-1.5 px-1 w-5"></th>
+                  </tr>
+                </thead>
+                <tbody id="timepointTableBody" class="divide-y divide-gray-100 font-mono"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 3: REACTOR, BET SURFACE AREA, E_EO, LIGHT & TOC -->
+      <div id="sidePanel_reactor" class="hidden space-y-4">
+        <section class="studio-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-serif text-lg font-bold text-ink-900">Reactor, BET &amp; Energy (E<sub>EO</sub>)</h2>
+            <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-ink-900 cursor-pointer">
+              <input type="checkbox" id="perSeriesReactorToggle" onchange="togglePerSeriesReactor(this.checked)" class="rounded border-gray-300" />
+              Per-Series
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Initial Conc., C<sub>0</sub> (mg/L)</label>
+              <input type="number" id="reactorC0Input" min="0.1" step="1" oninput="updateReactorParam('c0MgL', this.value)" class="w-full px-2.5 py-1.5 text-xs font-mono border border-gray-300 rounded-md focus:outline-none focus:border-ink-900" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Reactor Vol., V (mL)</label>
+              <input type="number" id="reactorVolumeInput" min="1" step="10" oninput="updateReactorParam('volumeMl', this.value)" class="w-full px-2.5 py-1.5 text-xs font-mono border border-gray-300 rounded-md focus:outline-none focus:border-ink-900" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Catalyst Mass, m (mg)</label>
+              <input type="number" id="reactorMassInput" min="0" step="5" oninput="updateReactorParam('massMg', this.value)" class="w-full px-2.5 py-1.5 text-xs font-mono border border-gray-300 rounded-md focus:outline-none focus:border-ink-900" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">BET Area, S<sub>BET</sub> (m²/g)</label>
+              <input type="number" id="reactorBetInput" min="0" step="1" oninput="updateReactorParam('betM2g', this.value)" class="w-full px-2.5 py-1.5 text-xs font-mono border border-gray-300 rounded-md focus:outline-none focus:border-ink-900" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Lamp Power, P (W)</label>
+              <input type="number" id="reactorPowerInput" min="0.1" step="5" oninput="updateReactorParam('powerW', this.value)" class="w-full px-2.5 py-1.5 text-xs font-mono border border-gray-300 rounded-md focus:outline-none focus:border-ink-900" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Power Basis</label>
+              <select id="powerTypeSelect" onchange="updateGlobalSetting('powerType', this.value)" class="w-full px-2 py-1.5 text-xs font-medium border border-gray-300 rounded-md bg-white focus:outline-none focus:border-ink-900">
+                <option value="Lamp-Only Power">Lamp-Only Power</option>
+                <option value="Wall-Plug Power">Wall-Plug Power</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Irradiance, I (mW/cm²)</label>
+              <input type="number" id="irradianceInput" min="0" step="5" oninput="updateGlobalSetting('irradianceMwCm2', parseFloat(this.value))" class="w-full px-2.5 py-1.5 text-xs font-mono border border-gray-300 rounded-md focus:outline-none focus:border-ink-900" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Catalyst Bandgap E<sub>g</sub> (eV)</label>
+              <input type="number" id="bandgapInput" min="0.5" max="6.0" step="0.05" oninput="updateReactorParam('bandgapEv', this.value)" class="w-full px-2.5 py-1.5 text-xs font-mono border border-gray-300 rounded-md focus:outline-none focus:border-ink-900" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Light Irradiation Regime</label>
+            <select id="lightRegimeSelect" onchange="updateGlobalSetting('lightRegime', this.value)" class="w-full px-2.5 py-1.5 text-xs font-medium border border-gray-300 rounded-md bg-white focus:outline-none focus:border-ink-900">
+              <option value="Visible (>400 nm)">Visible (&gt;400 nm)</option>
+              <option value="UV (<400 nm)">UV (&lt;400 nm)</option>
+              <option value="Simulated Solar">Simulated Solar (AM 1.5G)</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- Optional Mineralization (TOC / COD) -->
+        <section class="studio-card p-4 space-y-2.5">
+          <h2 class="font-serif text-lg font-bold text-ink-900">Mineralization Data (Optional)</h2>
+          <p class="text-[11px] text-gray-500">Leave blank if unmeasured. Auto-draft strictly states <em>chromophore decolorization</em> unless TOC/COD is supplied.</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">TOC Removal (%)</label>
+              <input type="number" id="tocInput" placeholder="e.g., 68.5" min="0" max="100" step="0.5" oninput="updateOptionalNum('tocPct', this.value)" class="w-full px-2.5 py-1.5 text-xs font-mono border border-gray-300 rounded-md focus:outline-none focus:border-ink-900" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">COD Removal (%)</label>
+              <input type="number" id="codInput" placeholder="e.g., 74.2" min="0" max="100" step="0.5" oninput="updateOptionalNum('codPct', this.value)" class="w-full px-2.5 py-1.5 text-xs font-mono border border-gray-300 rounded-md focus:outline-none focus:border-ink-900" />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 4: RATE-BASED SCAVENGERS (NEGATIVE INHIBITION) & RECYCLABILITY -->
+      <div id="sidePanel_assays" class="hidden space-y-4">
+        <section class="studio-card p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="font-serif text-lg font-bold text-ink-900">Radical Scavenger Assay</h2>
+            <button onclick="addCustomScavenger()" class="px-2 py-1 text-[11px] font-semibold rounded border border-gray-300 bg-white hover:bg-gray-50 text-ink-900 cursor-pointer">+ Add</button>
+          </div>
+
+          <!-- Rate-Constant vs Final Degradation Mode Toggle -->
+          <div class="grid grid-cols-2 gap-1 bg-gray-100 p-1 rounded-md text-[11px] font-semibold">
+            <button id="scavModeRateBtn" onclick="setScavengerMode('rate')" class="py-1.5 px-2 rounded bg-white text-ink-900 shadow-xs cursor-pointer">Rate k<sub>1</sub> (Preferred)</button>
+            <button id="scavModeDegBtn" onclick="setScavengerMode('deg')" class="py-1.5 px-2 rounded text-gray-600 hover:text-ink-900 cursor-pointer">Final Deg (%)</button>
+          </div>
+
+          <div class="border border-gray-200 rounded-md overflow-hidden">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead class="bg-gray-50 text-gray-600 border-b border-gray-200">
+                <tr>
+                  <th class="py-1.5 px-1.5 font-semibold">Agent</th>
+                  <th class="py-1.5 px-1 font-semibold">ROS</th>
+                  <th id="scavValHeader" class="py-1.5 px-1 font-semibold w-14">k<sub>1</sub></th>
+                  <th class="py-1.5 px-1 font-semibold w-12">&plusmn;SD</th>
+                  <th class="py-1.5 px-1.5 font-semibold text-right">Inhib.</th>
+                  <th class="py-1.5 px-1 w-4"></th>
+                </tr>
+              </thead>
+              <tbody id="scavengerTableBody" class="divide-y divide-gray-100"></tbody>
+            </table>
+          </div>
+          <div class="flex items-center justify-between text-xs bg-gray-50 border border-gray-200 rounded-md px-3 py-2">
+            <span class="text-gray-600 font-medium">Positive ROS Order:</span>
+            <span id="rosRankingDisplay" class="font-mono font-bold text-ink-900">—</span>
+          </div>
+        </section>
+
+        <section class="studio-card p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-serif text-lg font-bold text-ink-900">5-Cycle Recyclability</h2>
+            <span id="cycleRetentionBadge" class="text-[11px] font-mono text-gray-600">Retention: —%</span>
+          </div>
+          <div class="border border-gray-200 rounded-md overflow-hidden">
+            <table class="w-full text-left border-collapse text-[11px]">
+              <thead class="bg-gray-50 text-gray-600 border-b border-gray-200">
+                <tr>
+                  <th class="py-1.5 px-2.5 font-semibold">Cycle</th>
+                  <th class="py-1.5 px-2 font-semibold w-20">Removal (%)</th>
+                  <th class="py-1.5 px-2 font-semibold w-16">&plusmn;SD (%)</th>
+                  <th class="py-1.5 px-2.5 font-semibold text-right">Retention</th>
+                </tr>
+              </thead>
+              <tbody id="recyclabilityTableBody" class="divide-y divide-gray-100 font-mono"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 5: PUBLICATION STYLING -->
+      <!-- MATERIAL SELECTION & SYNTHESIS PLANNER -->
+      <div id="sidePanel_materials" class="hidden space-y-4">
+        <section class="studio-card p-4 space-y-3">
+          <div>
+            <h2 class="font-serif text-lg font-bold text-ink-900">Photocatalyst Selection Assistant</h2>
+            <p class="text-[11px] text-gray-500 mt-1">Screen candidate materials against your target pollutant, illumination and practical constraints. Scores are heuristic screening aids, not experimentally validated rankings. The internal affordability index is ordinal (higher = more affordable); it is not a quoted price or lifecycle-cost estimate.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div><label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Target contaminant</label>
+              <select id="matTarget" onchange="updateMaterialAdvisor()" class="w-full px-2 py-2 text-xs border border-gray-300 rounded-md bg-white"><option value="dye">Dyes (e.g. methylene blue)</option><option value="antibiotic">Antibiotics (e.g. tetracycline)</option><option value="phenol">Phenols / colourless organics</option><option value="mixed">Mixed wastewater</option></select></div>
+            <div><label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Light source</label>
+              <select id="matLight" onchange="updateMaterialAdvisor()" class="w-full px-2 py-2 text-xs border border-gray-300 rounded-md bg-white"><option value="visible">Visible light</option><option value="uv">UV light</option><option value="solar">Simulated solar</option></select></div>
+            <div><label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Priority</label>
+              <select id="matPriority" onchange="updateMaterialAdvisor()" class="w-full px-2 py-2 text-xs border border-gray-300 rounded-md bg-white"><option value="balanced">Balanced performance / cost</option><option value="lowcost">Low-cost / abundant elements</option><option value="visible">Visible-light response</option><option value="stability">Chemical stability</option></select></div>
+            <div><label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Synthesis capability</label>
+              <select id="matMethod" onchange="updateMaterialAdvisor()" class="w-full px-2 py-2 text-xs border border-gray-300 rounded-md bg-white"><option value="any">Any common lab route</option><option value="green">Low-temperature / green route</option><option value="hydro">Hydrothermal / solvothermal</option><option value="solid">Solid-state / calcination</option></select></div>
+          </div>
+          <button onclick="updateMaterialAdvisor()" class="w-full px-3 py-2 text-xs font-semibold rounded-md bg-ink-900 text-white hover:bg-gray-800">Rank candidate materials</button>
+          <div id="materialResults" class="space-y-2"></div>
+        </section>
+        <section class="studio-card p-4 space-y-3">
+          <h3 class="font-serif text-lg font-bold text-ink-900">Synthesis Route Planner</h3>
+          <p class="text-[11px] text-gray-500">Choose a candidate to view a planning-level route, controls and characterization checklist. Not a validated recipe.</p>
+          <select id="synthesisMaterial" onchange="renderSynthesisPlan()" class="w-full px-2.5 py-2 text-xs border border-gray-300 rounded-md bg-white"></select>
+          <div id="synthesisPlan" class="text-xs text-gray-700 leading-relaxed"></div>
+        </section>
+        <section class="studio-card p-4 space-y-2">
+          <h3 class="font-serif text-lg font-bold text-ink-900">Novelty & Research-Gap Builder</h3>
+          <p class="text-[11px] text-gray-600">A material name is not a novelty claim. Define the combination and evidence needed before describing a project as novel.</p>
+          <textarea id="noveltyClaim" rows="3" placeholder="Example: visible-light BiVO4 / biochar composite for tetracycline removal in real water..." class="w-full px-3 py-2 text-xs border border-gray-300 rounded-md"></textarea>
+          <button onclick="assessNoveltyClaim()" class="px-3 py-2 text-xs font-semibold rounded-md border border-gray-300 bg-white hover:bg-gray-50">Stress-test research gap</button>
+          <div id="noveltyAssessment" class="text-xs text-gray-700 leading-relaxed"></div>
+        </section>
+      </div>
+
+      <div id="sidePanel_style" class="hidden space-y-4">
+        <section class="studio-card p-4 space-y-3.5">
+          <h2 class="font-serif text-lg font-bold text-ink-900">Publication Figure Styling</h2>
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Custom Figure Title (Optional)</label>
+            <input type="text" id="figTitleInput" placeholder="e.g., Photocatalytic Decolorization of Methylene Blue" oninput="updateStyleSetting('title', this.value)" class="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-md focus:outline-none focus:border-ink-900" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Font Family</label>
+              <select id="figFontSelect" onchange="updateStyleSetting('font', this.value)" class="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-md bg-white">
+                <option value="serif">Serif Academic (Georgia)</option>
+                <option value="sans">Sans-Serif (Nature / ACS)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Color Palette</label>
+              <select id="figPaletteSelect" onchange="updateStyleSetting('palette', this.value)" class="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-md bg-white">
+                <option value="okabe">Academic Colorblind-Safe</option>
+                <option value="classic">Classic Journal</option>
+                <option value="mono">Monochrome Print</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Panel (c) Kinetic Plot</label>
+              <select id="figPanelCSelect" onchange="updateStyleSetting('panelCMode', this.value)" class="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-md bg-white">
+                <option value="pfo">PFO: ln(C0/Ct)</option>
+                <option value="pzo">PZO: Ct/C0 Linear</option>
+                <option value="pso">PSO: 1/(Ct/C0) - 1</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">Panel (d) Bar Chart</label>
+              <select id="figPanelDSelect" onchange="updateStyleSetting('panelDMode', this.value)" class="w-full px-2.5 py-1.5 text-xs border border-gray-300 rounded-md bg-white">
+                <option value="scavenger">Scavenger ROS Inhibition</option>
+                <option value="recyclability">Recyclability Stability</option>
+              </select>
+            </div>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs text-gray-700 cursor-pointer pt-1">
+            <input type="checkbox" id="figGridToggle" onchange="updateStyleSetting('showGrid', this.checked)" class="rounded border-gray-300" />
+            Show Subtle Major Gridlines
+          </label>
+        </section>
+      </div>
+    </aside>
+
+    <!-- =================================================================== -->
+    <!-- RIGHT MAIN PANE: ALERTS, KPIs, 4-MODEL TABLE, 4-PANEL SVG & DRAFT   -->
+    <!-- =================================================================== -->
+    <main class="flex-1 min-w-0 w-full space-y-4">
+
+      <!-- Dynamic Scientific Guardrail Alerts Stack -->
+      <div id="scientificAlertsStack" class="space-y-2"></div>
+
+      <!-- KPI Summary Cards -->
+      <section class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+        <div class="studio-card p-3.5">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">&lambda;<sub>max</sub> &amp; Dark &theta;<sub>ads</sub></div>
+          <div id="kpiLambda" class="text-lg font-mono font-bold text-ink-900 mt-0.5">— nm</div>
+          <div id="kpiDarkAds" class="text-[11px] font-mono text-gray-500 mt-0.5">&theta;<sub>ads</sub> = —%</div>
+        </div>
+        <div class="studio-card p-3.5">
+          <div id="kpiRemovalLabel" class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Decolorization</div>
+          <div id="kpiRemoval" class="text-lg font-mono font-bold text-ink-900 mt-0.5">— %</div>
+          <div id="kpiPhotoRemoval" class="text-[11px] font-mono text-gray-500 mt-0.5">Photo: —%</div>
+        </div>
+        <div class="studio-card p-3.5">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">k<sub>1,NL</sub> (&plusmn;95% CI)</span>
+            <span id="kpiEnhanceBadge" class="hidden text-[10px] font-mono font-bold px-1.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">3.7&times;</span>
+          </div>
+          <div id="kpiK1NL" class="text-sm font-mono font-bold text-ink-900 mt-1">—</div>
+          <div id="kpiLinBias" class="text-[11px] font-mono text-gray-500 mt-0.5">Lin Bias: —</div>
+        </div>
+        <div class="studio-card p-3.5">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">Best Model (RMSE)</div>
+          <div id="kpiBestModel" class="text-base font-mono font-bold text-emerald-800 mt-0.5">—</div>
+          <div id="kpiBestRmse" class="text-[11px] font-mono text-gray-500 mt-0.5">RMSE = —</div>
+        </div>
+        <div class="studio-card p-3.5">
+          <div class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">k<sub>BET</sub> &amp; k/m</div>
+          <div id="kpiKbet" class="text-sm font-mono font-bold text-ink-900 mt-1">—</div>
+          <div id="kpiKm" class="text-[11px] font-mono text-gray-500 mt-0.5">k/m: —</div>
+        </div>
+        <div class="studio-card p-3.5">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-gray-500">IUPAC E<sub>EO</sub></span>
+            <span id="kpiEeoBadge" class="text-[9.5px] font-mono font-semibold px-1.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">Valid</span>
+          </div>
+          <div id="kpiEeo" class="text-base font-mono font-bold text-ink-900 mt-0.5">—</div>
+          <div id="kpiEeoSub" class="text-[10.5px] font-mono text-gray-500 mt-0.5">kWh m⁻³ ord⁻¹</div>
+        </div>
+      </section>
+
+      <!-- Comparative 4-Model Kinetic & Energy Table -->
+      <section class="studio-card p-4 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="font-serif text-xl font-bold text-ink-900 leading-tight">Multi-Catalyst 4-Model Kinetics (RMSE in C<sub>t</sub>/C<sub>0</sub> Space) &amp; Energy Summary</h2>
+            <p id="enhancementHeadline" class="text-xs text-gray-500 mt-0.5">Comparing Nonlinear PFO, Linearized PFO, Pseudo-Zero-Order, and Pseudo-Second-Order on the same Cₜ/C₀ observations; time is relative to the first included light-phase point.</p>
+          </div>
+          <button onclick="copyWordTable()" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-ink-900 border border-gray-300 hover:bg-gray-50 transition flex items-center gap-1.5 shrink-0 cursor-pointer">
+            Copy Word Table
+          </button>
+        </div>
+
+        <div class="overflow-x-auto border border-gray-200 rounded-md">
+          <table id="comparativeTable" class="w-full text-left border-collapse text-xs whitespace-nowrap">
+            <thead class="bg-gray-50 text-gray-600 border-b border-gray-200 text-[10.5px]">
+              <tr>
+                <th class="py-2 px-3 font-semibold">Catalyst Series</th>
+                <th class="py-2 px-2 font-semibold text-right">&theta;<sub>ads</sub></th>
+                <th class="py-2 px-2 font-semibold text-right">Photo%</th>
+                <th class="py-2 px-2 font-semibold text-right">k<sub>1,NL</sub> &plusmn; 95% CI (min⁻¹)</th>
+                <th class="py-2 px-2 font-semibold text-right">k<sub>1,lin</sub> (Bias%)</th>
+                <th class="py-2 px-2 font-semibold text-right">PZO k<sub>0</sub> (mg/L·m)</th>
+                <th class="py-2 px-2 font-semibold text-right">PSO k<sub>2</sub></th>
+                <th class="py-2 px-2 font-semibold text-center">Best Fit (RMSE)</th>
+                <th class="py-2 px-2 font-semibold text-right">k<sub>BET</sub> (min⁻¹m⁻²)</th>
+                <th class="py-2 px-2 font-semibold text-right">E<sub>EO</sub> (kWh/m³)</th>
+                <th class="py-2 px-3 font-semibold text-right">vs Ref</th>
+              </tr>
+            </thead>
+            <tbody id="comparativeTableBody" class="divide-y divide-gray-100 font-mono text-[11px]"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="studio-card p-4 space-y-3">
+        <div><h2 class="font-serif text-xl font-bold text-ink-900">Residual Diagnostics — Active Series</h2><p class="text-xs text-gray-500">Observed minus predicted Cₜ/C₀ for the selected best-RMSE model. Residual structure can reveal systematic misfit; it does not establish model validity by itself.</p></div>
+        <div id="residualDiagnostics" class="text-xs text-gray-700"><p class="text-gray-400">Load a time series to inspect residuals.</p></div>
+      </section>
+
+      <!-- Synchronized 4-Panel Publication-Grade SVG Figure -->
+      <section class="studio-card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-gray-200 pb-3">
+          <div>
+            <h2 class="font-serif text-xl font-bold text-ink-900 leading-tight">Synchronized 4-Panel Publication Figure</h2>
+            <p class="text-xs text-gray-500 mt-0.5">Pure vector SVG (1120 &times; 840) with inward ticks, Nonlinear PFO overlays, and bidirectional scavenger axis</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <div class="inline-flex rounded-md bg-gray-100 p-0.5 border border-gray-200">
+              <button id="quickCPfoBtn" onclick="updateStyleSetting('panelCMode', 'pfo')" class="px-2 py-1 font-semibold rounded bg-white text-ink-900 shadow-xs cursor-pointer">PFO</button>
+              <button id="quickCPzoBtn" onclick="updateStyleSetting('panelCMode', 'pzo')" class="px-2 py-1 font-semibold rounded text-gray-600 hover:text-ink-900 cursor-pointer">PZO</button>
+              <button id="quickCPsoBtn" onclick="updateStyleSetting('panelCMode', 'pso')" class="px-2 py-1 font-semibold rounded text-gray-600 hover:text-ink-900 cursor-pointer">PSO</button>
+            </div>
+            <div class="inline-flex rounded-md bg-gray-100 p-0.5 border border-gray-200">
+              <button id="quickDScavBtn" onclick="updateStyleSetting('panelDMode', 'scavenger')" class="px-2.5 py-1 font-semibold rounded bg-white text-ink-900 shadow-xs cursor-pointer">Scavengers</button>
+              <button id="quickDRecycBtn" onclick="updateStyleSetting('panelDMode', 'recyclability')" class="px-2.5 py-1 font-semibold rounded text-gray-600 hover:text-ink-900 cursor-pointer">Cycles</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="w-full overflow-x-auto bg-white border border-gray-200 rounded-md p-2 flex justify-center">
+          <svg id="publicationSvg" viewBox="0 0 1120 840" class="w-full max-w-[1120px] h-auto select-none" xmlns="http://www.w3.org/2000/svg"></svg>
+        </div>
+
+        <!-- Export Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <span class="text-[11px] text-gray-500">Client-side computation &bull; 5-sheet Excel workbook &bull; Vector SVG &amp; 3360 × 2520 px PNG (300-DPI-equivalent at 11.2 × 8.4 in)</span>
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="downloadVectorSvg()" class="px-3.5 py-2 text-xs font-semibold rounded-md bg-white text-ink-900 border border-gray-300 hover:bg-gray-50 transition cursor-pointer">
+              Download Vector SVG
+            </button>
+            <button onclick="downloadHighResPng()" class="px-3.5 py-2 text-xs font-semibold rounded-md bg-ink-900 text-white hover:bg-gray-800 transition cursor-pointer">
+              Download High-Resolution PNG
+            </button>
+            <button onclick="downloadExcelWorkbook()" class="px-3.5 py-2 text-xs font-semibold rounded-md bg-emerald-800 text-white hover:bg-emerald-900 transition cursor-pointer">
+              Download 5-Sheet Excel (.xlsx)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Peer-Review-Safe Results & Discussion Paragraph -->
+      <section class="studio-card p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="font-serif text-xl font-bold text-ink-900 leading-tight">Peer-Review-Safe Results &amp; Discussion Draft</h2>
+            <p class="text-xs text-gray-500">Reports k<sub>1,NL</sub> &plusmn; 95% CI, RMSE, k<sub>BET</sub>, E<sub>EO</sub> validity, chromophore decolorization vs. TOC mineralization, and EPR-cautious scavenger wording.</p>
+          </div>
+          <button onclick="copyDraftParagraph()" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-white text-ink-900 border border-gray-300 hover:bg-gray-50 transition shrink-0 cursor-pointer">
+            Copy Paragraph
+          </button>
+        </div>
+        <div id="resultsDraftBox" class="bg-gray-50 border border-gray-200 rounded-md p-4 text-xs sm:text-[13px] text-gray-800 leading-relaxed" style="font-family: Georgia, serif;"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS, POLLUTANT PRESETS, STUDENT-T TABLE & PALETTES
+    // =========================================================================
+    const STORAGE_KEY = 'photocat_studio_v3_state';
+
+    // Two-tailed 95% Student-t critical values (alpha = 0.05) for df = 1..30
+    const STUDENT_T_95 = {
+      1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571,
+      6: 2.447,  7: 2.365, 8: 2.306, 9: 2.262, 10: 2.228,
+      11: 2.201, 12: 2.179, 13: 2.160, 14: 2.145, 15: 2.131,
+      16: 2.120, 17: 2.110, 18: 2.101, 19: 2.093, 20: 2.086,
+      21: 2.080, 22: 2.074, 23: 2.069, 24: 2.064, 25: 2.060,
+      26: 2.056, 27: 2.052, 28: 2.048, 29: 2.045, 30: 2.042
+    };
+
+    function getStudentT95(df) {
+      if (!Number.isFinite(df) || df <= 0) return NaN;
+      if (df <= 30) return STUDENT_T_95[df];
+      // Cornish-Fisher expansion for the two-sided 95% Student-t quantile.
+      // Avoids incorrectly using the asymptotic normal value 1.96 at every df > 30.
+      const z = 1.959963984540054;
+      const v = df;
+      const z2 = z * z, z3 = z2 * z, z5 = z3 * z2, z7 = z5 * z2;
+      return z
+        + (z3 + z) / (4 * v)
+        + (5 * z5 + 16 * z3 + 3 * z) / (96 * v * v)
+        + (3 * z7 + 19 * z5 + 17 * z3 - 15 * z) / (384 * v * v * v);
+    }
+
+    const POLLUTANT_PRESETS = {
+      MB:     { name: 'Methylene Blue',   lambda: 664, winMin: 580, winMax: 720, isColoredDye: true },
+      RhB:    { name: 'Rhodamine B',      lambda: 554, winMin: 480, winMax: 610, isColoredDye: true },
+      MO:     { name: 'Methyl Orange',    lambda: 464, winMin: 400, winMax: 540, isColoredDye: true },
+      CR:     { name: 'Congo Red',        lambda: 497, winMin: 430, winMax: 570, isColoredDye: true },
+      MG:     { name: 'Malachite Green',  lambda: 617, winMin: 550, winMax: 680, isColoredDye: true },
+      CV:     { name: 'Crystal Violet',   lambda: 590, winMin: 520, winMax: 650, isColoredDye: true },
+      TC:     { name: 'Tetracycline',     lambda: 357, winMin: 315, winMax: 405, isColoredDye: false },
+      CIP:    { name: 'Ciprofloxacin',    lambda: 277, winMin: 245, winMax: 310, isColoredDye: false },
+      PHE:    { name: 'Phenol',           lambda: 270, winMin: 240, winMax: 300, isColoredDye: false },
+      CUSTOM: { name: 'Custom Pollutant', lambda: 500, winMin: 250, winMax: 750, isColoredDye: false },
+    };
+
+    const PALETTES = {
+      okabe: {
+        series: ['#64748b', '#0072B2', '#009E73', '#D55E00', '#CC79A7', '#E69F00'],
+        specStart: [0, 114, 178],
+        specEnd:   [213, 94, 0],
+        accent: '#D55E00',
+        posBar: '#0072B2',
+        negBar: '#b91c1c',
+      },
+      classic: {
+        series: ['#6b7280', '#1d4ed8', '#0f766e', '#b45309', '#991b1b', '#6d28d9'],
+        specStart: [17, 24, 39],
+        specEnd:   [13, 148, 136],
+        accent: '#b91c1c',
+        posBar: '#0f766e',
+        negBar: '#be123c',
+      },
+      mono: {
+        series: ['#9ca3af', '#4b5563', '#111827', '#6b7280', '#374151', '#1f2937'],
+        specStart: [17, 24, 39],
+        specEnd:   [156, 163, 175],
+        accent: '#111827',
+        posBar: '#374151',
+        negBar: '#991b1b',
+      },
+    };
+
+    // =========================================================================
+    // STATE & SYNTHETIC DEMO GENERATORS
+    // =========================================================================
+    let state = null;
+    let computed = {};
+    let activeSidebarTab = 'series';
+    let currentUploadMode = 'batch';
+    let pendingConfirmCallback = null;
+
+    function uid(prefix = 'id') {
+      return `${prefix}_${Math.random().toString(36).slice(2, 9)}`;
+    }
+
+    function synthesizeMBSpectrum(decayFactor, shiftNm, intermediateBoost, drift) {
+      const pts = [];
+      const mainCenter = 664 - shiftNm;
+      const shoulderCenter = 614 - shiftNm * 0.7;
+      for (let wl = 245; wl <= 800; wl += 3) {
+        const mainPeak = 1.46 * Math.exp(-0.5 * Math.pow((wl - mainCenter) / 21, 2));
+        const shoulder = 0.64 * Math.exp(-0.5 * Math.pow((wl - shoulderCenter) / 26, 2));
+        const aromaticBase = 0.68 * Math.exp(-0.5 * Math.pow((wl - 292) / 14, 2)) * (0.28 + 0.72 * decayFactor);
+        const uvIntermediate = intermediateBoost * Math.exp(-0.5 * Math.pow((wl - 288) / 15, 2));
+        const farUvTail = 0.26 * Math.exp(-(wl - 245) / 24) * (0.45 + 0.55 * decayFactor);
+        const noise = Math.sin(wl * 0.31 + decayFactor * 19) * 0.0014;
+        const abs = Math.max(0, (mainPeak + shoulder) * decayFactor + aromaticBase + uvIntermediate + farUvTail + drift + noise);
+        pts.push({ wl, abs: Number(abs.toFixed(4)) });
+      }
+      return pts;
+    }
+
+    function synthesizeTetracyclineSpectrum(decayFactor, drift) {
+      const pts = [];
+      for (let wl = 240; wl <= 550; wl += 2) {
+        // High initial absorbance A0 ~ 2.08 AU at 357 nm to demonstrate Beer-Lambert > 1.8 AU warning
+        const mainPeak = 2.08 * Math.exp(-0.5 * Math.pow((wl - 357) / 24, 2));
+        const uvPeak = 1.75 * Math.exp(-0.5 * Math.pow((wl - 275) / 18, 2));
+        const noise = Math.sin(wl * 0.27 + decayFactor * 13) * 0.0018;
+        const abs = Math.max(0, (mainPeak + uvPeak * (0.35 + 0.65 * decayFactor)) * decayFactor + drift + noise);
+        pts.push({ wl, abs: Number(abs.toFixed(4)) });
+      }
+      return pts;
+    }
+
+    // Demo 1: Methylene Blue + CuO/ZnO (Multi-Catalyst + Dark Phase + 6 nm Shift + Negative BQ Artifact)
+    function buildDemo1State() {
+      const times = [-30, 0, 15, 30, 45, 60, 75, 90, 105, 120];
+      const s1Id = uid('ser'), s2Id = uid('ser'), s3Id = uid('ser');
+
+      const photolysisSpectra = times.map((t, i) => ({
+        id: uid('pt'),
+        label: t < 0 ? `Dark (${t}m)` : `${t} min`,
+        timeMin: t,
+        phase: t < 0 ? 'dark' : 'light',
+        included: true,
+        sdRatio: t >= 0 ? 0.012 : 0.01,
+        manualAbs: null,
+        points: synthesizeMBSpectrum(t <= 0 ? 1.0 : Math.exp(-0.00035 * t), 0, 0, 0.012),
+      }));
+
+      const znoSpectra = times.map((t, i) => {
+        const darkFactor = 0.91;
+        const decay = t < 0 ? 1.0 : (t === 0 ? darkFactor : Math.max(0.02, darkFactor * Math.exp(-0.0074 * t) + Math.sin(i * 1.9) * 0.005));
+        return {
+          id: uid('pt'),
+          label: t < 0 ? `Dark (${t}m)` : `${t} min`,
+          timeMin: t,
+          phase: t < 0 ? 'dark' : 'light',
+          included: true,
+          sdRatio: t >= 0 ? 0.018 : 0.014,
+          manualAbs: null,
+          points: synthesizeMBSpectrum(decay, t > 0 ? (t / 120) * 1.4 : 0, 0, 0.014),
+        };
+      });
+
+      const cuoZnoSpectra = times.map((t, i) => {
+        const darkFactor = 0.88;
+        const decay = t < 0 ? 1.0 : (t === 0 ? darkFactor : Math.max(0.012, darkFactor * Math.exp(-0.0268 * t) + Math.sin(i * 2.1) * 0.003));
+        const shiftNm = t > 0 ? (t / 120) * 6.2 : 0; // 6 nm hypsochromic shift
+        const interBoost = t > 0 ? 0.19 * Math.sin((t / 120) * Math.PI * 0.85) : 0;
+        return {
+          id: uid('pt'),
+          label: t < 0 ? `Dark (${t}m)` : `${t} min`,
+          timeMin: t,
+          phase: t < 0 ? 'dark' : 'light',
+          included: true,
+          sdRatio: t >= 0 ? 0.016 : 0.012,
+          manualAbs: null,
+          points: synthesizeMBSpectrum(decay, shiftNm, interBoost, 0.015 + i * 0.0007),
+        };
+      });
+
+      return {
+        global: {
+          dyePreset: 'MB',
+          pollutantName: 'Methylene Blue',
+          isColoredDye: true,
+          winMin: 580,
+          winMax: 720,
+          useManualLambda: false,
+          manualLambda: 664,
+          baselineMode: 'range_750_800',
+          baselineWl: 780,
+          excludeLowAbsLin: true,
+          perSeriesReactor: false,
+          reactor: { powerW: 300, volumeMl: 100, massMg: 50, c0MgL: 10, betM2g: 48.5, bandgapEv: 3.18 },
+          powerType: 'Lamp-Only Power',
+          irradianceMwCm2: 100,
+          lightRegime: 'Visible (>400 nm)',
+          tocPct: null,
+          codPct: null,
+          scavengerMode: 'rate',
+        },
+        style: {
+          title: '',
+          font: 'serif',
+          palette: 'okabe',
+          panelCMode: 'pfo',
+          panelDMode: 'scavenger',
+          showGrid: true,
+        },
+        activeSeriesId: s3Id,
+        series: [
+          {
+            id: s1Id, name: 'Photolysis (Blank)', role: 'photolysis', color: '#64748b', visible: true,
+            reactor: { powerW: 300, volumeMl: 100, massMg: 0, c0MgL: 10, betM2g: 0, bandgapEv: 3.2 },
+            spectra: photolysisSpectra,
+          },
+          {
+            id: s2Id, name: 'Bare ZnO', role: 'reference', color: '#0072B2', visible: true,
+            reactor: { powerW: 300, volumeMl: 100, massMg: 50, c0MgL: 10, betM2g: 32.0, bandgapEv: 3.22 },
+            spectra: znoSpectra,
+          },
+          {
+            id: s3Id, name: '5% CuO/ZnO Heterojunction', role: 'active', color: '#009E73', visible: true,
+            reactor: { powerW: 300, volumeMl: 100, massMg: 50, c0MgL: 10, betM2g: 48.5, bandgapEv: 3.18 },
+            spectra: cuoZnoSpectra,
+          },
+        ],
+        scavengers: [
+          { id: uid('scv'), agent: 'Control (None)', species: 'Ref',  k1: 0.0268, k1Sd: 0.0012, degPct: 95.8, degSd: 1.1, isControl: true },
+          { id: uid('scv'), agent: 'IPA',            species: '•OH',  k1: 0.0049, k1Sd: 0.0005, degPct: 44.2, degSd: 1.8, isControl: false },
+          { id: uid('scv'), agent: 'p-BQ',           species: '•O₂⁻', k1: 0.0318, k1Sd: 0.0019, degPct: 98.1, degSd: 1.5, isControl: false }, // Negative inhibition artifact
+          { id: uid('scv'), agent: 'EDTA',           species: 'h⁺',   k1: 0.0175, k1Sd: 0.0011, degPct: 87.6, degSd: 1.4, isControl: false },
+          { id: uid('scv'), agent: 'AgNO₃',          species: 'e⁻',   k1: 0.0239, k1Sd: 0.0010, degPct: 93.4, degSd: 1.2, isControl: false },
+        ],
+        recyclability: [
+          { cycle: 'Cycle 1', degPct: 95.8, sdPct: 1.1 },
+          { cycle: 'Cycle 2', degPct: 94.3, sdPct: 1.3 },
+          { cycle: 'Cycle 3', degPct: 92.8, sdPct: 1.5 },
+          { cycle: 'Cycle 4', degPct: 91.5, sdPct: 1.6 },
+          { cycle: 'Cycle 5', degPct: 90.1, sdPct: 1.8 },
+        ],
+      };
+    }
+
+    // Demo 2: Tetracycline Antibiotic (Pseudo-Zero-Order vs PFO + High A0 > 1.8 AU Beer-Lambert Warning)
+    function buildDemo2State() {
+      const times = [-30, 0, 15, 30, 45, 60, 75, 90];
+      const s1Id = uid('ser'), s2Id = uid('ser');
+
+      const blankSpectra = times.map(t => ({
+        id: uid('pt'),
+        label: t < 0 ? `Dark (${t}m)` : `${t} min`,
+        timeMin: t,
+        phase: t < 0 ? 'dark' : 'light',
+        included: true,
+        sdRatio: 0.015,
+        manualAbs: null,
+        points: synthesizeTetracyclineSpectrum(t <= 0 ? 1.0 : 1.0 - 0.0004 * t, 0.01),
+      }));
+
+      // Linear zero-order decay from 0.94 down to 0.22 over 90 min (PZO fits better than PFO)
+      const biVo4Spectra = times.map((t, i) => {
+        const darkFactor = 0.94;
+        const decay = t < 0 ? 1.0 : (t === 0 ? darkFactor : Math.max(0.15, darkFactor * (1 - 0.0084 * t) + Math.sin(i * 1.7) * 0.006));
+        return {
+          id: uid('pt'),
+          label: t < 0 ? `Dark (${t}m)` : `${t} min`,
+          timeMin: t,
+          phase: t < 0 ? 'dark' : 'light',
+          included: true,
+          sdRatio: 0.018,
+          manualAbs: null,
+          points: synthesizeTetracyclineSpectrum(decay, 0.012),
+        };
+      });
+
+      return {
+        global: {
+          dyePreset: 'TC',
+          pollutantName: 'Tetracycline',
+          isColoredDye: false,
+          winMin: 315,
+          winMax: 405,
+          useManualLambda: false,
+          manualLambda: 357,
+          baselineMode: 'min_scan',
+          baselineWl: 520,
+          excludeLowAbsLin: true,
+          perSeriesReactor: false,
+          reactor: { powerW: 150, volumeMl: 100, massMg: 40, c0MgL: 25, betM2g: 62.0, bandgapEv: 2.45 },
+          powerType: 'Wall-Plug Power',
+          irradianceMwCm2: 85,
+          lightRegime: 'Visible (>400 nm)',
+          tocPct: 54.2,
+          codPct: 61.8,
+          scavengerMode: 'rate',
+        },
+        style: {
+          title: '',
+          font: 'serif',
+          palette: 'classic',
+          panelCMode: 'pzo',
+          panelDMode: 'scavenger',
+          showGrid: true,
+        },
+        activeSeriesId: s2Id,
+        series: [
+          {
+            id: s1Id, name: 'Photolysis (Blank)', role: 'photolysis', color: '#6b7280', visible: true,
+            reactor: { powerW: 150, volumeMl: 100, massMg: 0, c0MgL: 25, betM2g: 0, bandgapEv: 2.45 },
+            spectra: blankSpectra,
+          },
+          {
+            id: s2Id, name: 'BiVO₄ / g-C₃N₄ Z-Scheme', role: 'active', color: '#0f766e', visible: true,
+            reactor: { powerW: 150, volumeMl: 100, massMg: 40, c0MgL: 25, betM2g: 62.0, bandgapEv: 2.45 },
+            spectra: biVo4Spectra,
+          },
+        ],
+        scavengers: [
+          { id: uid('scv'), agent: 'Control (None)', species: 'Ref',  k1: 0.0135, k1Sd: 0.0007, degPct: 75.6, degSd: 1.4, isControl: true },
+          { id: uid('scv'), agent: 'IPA',            species: '•OH',  k1: 0.0082, k1Sd: 0.0006, degPct: 54.0, degSd: 1.9, isControl: false },
+          { id: uid('scv'), agent: 'p-BQ',           species: '•O₂⁻', k1: 0.0031, k1Sd: 0.0004, degPct: 26.5, degSd: 1.6, isControl: false },
+          { id: uid('scv'), agent: 'TEOA',           species: 'h⁺',   k1: 0.0054, k1Sd: 0.0005, degPct: 39.2, degSd: 1.5, isControl: false },
+          { id: uid('scv'), agent: 'AgNO₃',          species: 'e⁻',   k1: 0.0121, k1Sd: 0.0006, degPct: 70.8, degSd: 1.3, isControl: false },
+        ],
+        recyclability: [
+          { cycle: 'Cycle 1', degPct: 75.6, sdPct: 1.4 },
+          { cycle: 'Cycle 2', degPct: 74.1, sdPct: 1.5 },
+          { cycle: 'Cycle 3', degPct: 72.9, sdPct: 1.7 },
+          { cycle: 'Cycle 4', degPct: 71.2, sdPct: 1.8 },
+          { cycle: 'Cycle 5', degPct: 70.0, sdPct: 2.0 },
+        ],
+      };
+    }
+
+    // =========================================================================
+    // PERSISTENCE, TOAST, MODAL & CLIPBOARD HELPERS
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, icon = '✓') {
+      const el = document.getElementById('toastBanner');
+      document.getElementById('toastMessage').textContent = msg;
+      document.getElementById('toastIcon').textContent = icon;
+      el.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 3600);
+    }
+
+    function openConfirmModal(title, body, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalBody').textContent = body;
+      pendingConfirmCallback = onConfirm;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    function closeConfirmModal() {
+      document.getElementById('confirmModal').classList.add('hidden');
+      pendingConfirmCallback = null;
+    }
+
+    document.getElementById('confirmModalActionBtn').addEventListener('click', () => {
+      const fn = pendingConfirmCallback;
+      closeConfirmModal();
+      if (typeof fn === 'function') fn();
+    });
+
+    function copyToClipboardSafe(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch {
+        showToast('Copy failed — please select text manually', '!');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function saveState() {
+      const badge = document.getElementById('autoSaveBadge');
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const d = new Date();
+        badge.textContent = `Saved ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      } catch {
+        badge.textContent = 'Memory mode';
+      }
+    }
+
+    function loadSavedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return buildDemo1State();
+        const parsed = JSON.parse(raw);
+        if (!parsed || !Array.isArray(parsed.series) || !parsed.global) return buildDemo1State();
+        return parsed;
+      } catch {
+        return buildDemo1State();
+      }
+    }
+
+    function loadDemoPreset(num) {
+      state = num === 2 ? buildDemo2State() : buildDemo1State();
+      document.getElementById('parserStatusBadge').classList.add('hidden');
+      syncAllControls();
+      recomputeAndRender();
+      showToast(num === 2
+        ? 'Loaded Demo 2: Tetracycline (PZO vs PFO + High A₀ Beer–Lambert Warning)'
+        : 'Loaded Demo 1: Methylene Blue + CuO/ZnO (Multi-Catalyst + Dark Phase + BQ Artifact)');
+    }
+
+    function confirmResetWorkspace() {
+      openConfirmModal(
+        'Reset Workspace?',
+        'This clears all uploaded spectra and creates a single blank catalyst series ready for your lab files.',
+        () => {
+          const blankId = uid('ser');
+          state.series = [{
+            id: blankId, name: 'Catalyst Sample 1', role: 'active', color: '#0072B2', visible: true,
+            reactor: { ...state.global.reactor }, spectra: [],
+          }];
+          state.activeSeriesId = blankId;
+          document.getElementById('parserStatusBadge').classList.add('hidden');
+          syncAllControls();
+          recomputeAndRender();
+          showToast('Workspace reset — ready for your UV-Vis files', '↺');
+        }
+      );
+    }
+
+    // =========================================================================
+    // SIDEBAR & CONTROL HANDLERS
+    // =========================================================================
+    function switchSidebarTab(tabName) {
+      activeSidebarTab = tabName;
+      ['series', 'upload', 'reactor', 'assays', 'materials', 'style'].forEach(t => {
+        const btn = document.getElementById(`sideTab_${t}`);
+        const panel = document.getElementById(`sidePanel_${t}`);
+        btn.className = t === tabName
+          ? 'py-2 px-0.5 rounded-md bg-ink-900 text-white transition cursor-pointer text-center truncate'
+          : 'py-2 px-0.5 rounded-md text-gray-600 hover:bg-gray-100 transition cursor-pointer text-center truncate';
+        panel.classList.toggle('hidden', t !== tabName);
+      });
+    }
+
+    function setUploadMode(mode) {
+      currentUploadMode = mode;
+      document.getElementById('uploadModeA_panel').classList.toggle('hidden', mode !== 'batch');
+      document.getElementById('uploadModeB_panel').classList.toggle('hidden', mode !== 'matrix');
+      document.getElementById('uploadModeA_btn').className = mode === 'batch'
+        ? 'py-1.5 px-2 rounded bg-white text-ink-900 shadow-xs cursor-pointer'
+        : 'py-1.5 px-2 rounded text-gray-600 hover:text-ink-900 cursor-pointer';
+      document.getElementById('uploadModeB_btn').className = mode === 'matrix'
+        ? 'py-1.5 px-2 rounded bg-white text-ink-900 shadow-xs cursor-pointer'
+        : 'py-1.5 px-2 rounded text-gray-600 hover:text-ink-900 cursor-pointer';
+    }
+
+    function getActiveSeries() {
+      let s = state.series.find(item => item.id === state.activeSeriesId);
+      if (!s && state.series.length > 0) {
+        s = state.series[0];
+        state.activeSeriesId = s.id;
+      }
+      return s || null;
+    }
+
+    function selectActiveSeries(id) {
+      state.activeSeriesId = id;
+      syncReactorInputs();
+      renderSeriesList();
+      renderTimepointTable();
+      recomputeAndRender();
+    }
+
+    function addNewSeries() {
+      const pal = PALETTES[state.style.palette].series;
+      const newSer = {
+        id: uid('ser'),
+        name: `Catalyst Series ${state.series.length + 1}`,
+        role: 'active',
+        color: pal[state.series.length % pal.length],
+        visible: true,
+        reactor: { ...state.global.reactor },
+        spectra: [],
+      };
+      state.series.push(newSer);
+      state.activeSeriesId = newSer.id;
+      syncAllControls();
+      recomputeAndRender();
+      switchSidebarTab('upload');
+      showToast(`Created "${newSer.name}" — upload spectra in the Upload tab`);
+    }
+
+    function deleteSeries(id) {
+      if (state.series.length <= 1) {
+        showToast('At least one catalyst series is required', '!');
+        return;
+      }
+      state.series = state.series.filter(s => s.id !== id);
+      if (state.activeSeriesId === id) state.activeSeriesId = state.series[0].id;
+      syncAllControls();
+      recomputeAndRender();
+      showToast('Removed catalyst series');
+    }
+
+    function updateSeriesField(id, field, value) {
+      const s = state.series.find(item => item.id === id);
+      if (!s) return;
+      s[field] = value;
+      if (field === 'role' && value === 'photolysis') s.reactor.massMg = 0;
+      syncQuickSeriesDropdown();
+      syncReactorInputs();
+      recomputeAndRender();
+    }
+
+    function applyDyePreset(presetKey) {
+      state.global.dyePreset = presetKey;
+      const p = POLLUTANT_PRESETS[presetKey];
+      if (p && presetKey !== 'CUSTOM') {
+        state.global.pollutantName = p.name;
+        state.global.winMin = p.winMin;
+        state.global.winMax = p.winMax;
+        state.global.manualLambda = p.lambda;
+        state.global.isColoredDye = p.isColoredDye;
+      }
+      syncAllControls();
+      recomputeAndRender();
+    }
+
+    function updateGlobalSetting(key, val) {
+      if (['winMin', 'winMax', 'manualLambda', 'baselineWl', 'irradianceMwCm2'].includes(key)) {
+        if (!Number.isFinite(val)) return;
+      }
+      state.global[key] = val;
+      if (key === 'useManualLambda') {
+        document.getElementById('manualLambdaInput').disabled = !val;
+        document.getElementById('manualLambdaSliderWrap').classList.toggle('hidden', !val);
+      }
+      if (key === 'baselineMode') {
+        document.getElementById('customBaselineWlBox').style.opacity = val === 'custom_wl' ? '1' : '0.4';
+        document.getElementById('baselineWlSlider').disabled = val !== 'custom_wl';
+      }
+      if (key === 'isColoredDye') updatePollutantTypeBadge();
+      recomputeAndRender();
+    }
+
+    function updateOptionalNum(key, rawVal) {
+      const trimmed = String(rawVal).trim();
+      if (!trimmed) {
+        state.global[key] = null;
+      } else {
+        const n = parseFloat(trimmed);
+        if (Number.isFinite(n) && n >= 0 && n <= 100) state.global[key] = n;
+      }
+      recomputeAndRender();
+    }
+
+    function syncManualLambdaSlider(val) {
+      const num = parseFloat(val);
+      document.getElementById('manualLambdaInput').value = num;
+      state.global.manualLambda = num;
+      recomputeAndRender();
+    }
+
+    function syncBaselineSlider(val) {
+      const num = parseFloat(val);
+      document.getElementById('baselineWlLabel').textContent = `${num} nm`;
+      state.global.baselineWl = num;
+      recomputeAndRender();
+    }
+
+    function togglePerSeriesReactor(checked) {
+      state.global.perSeriesReactor = checked;
+      syncReactorInputs();
+      recomputeAndRender();
+    }
+
+    function updateReactorParam(field, rawVal) {
+      const val = parseFloat(rawVal);
+      if (!Number.isFinite(val) || val < 0) return;
+      if (state.global.perSeriesReactor) {
+        const active = getActiveSeries();
+        if (active) active.reactor[field] = val;
+      } else {
+        state.global.reactor[field] = val;
+        state.series.forEach(s => {
+          if (field === 'massMg' && s.role === 'photolysis') s.reactor.massMg = 0;
+          else s.reactor[field] = val;
+        });
+      }
+      recomputeAndRender();
+    }
+
+    function setScavengerMode(mode) {
+      state.global.scavengerMode = mode;
+      syncScavengerModeUI();
+      renderScavengerTable();
+      recomputeAndRender();
+    }
+
+    function updateStyleSetting(key, val) {
+      state.style[key] = val;
+      syncStyleControls();
+      recomputeAndRender();
+    }
+
+    // =========================================================================
+    // SMART INSTRUMENT HEADER PARSER (BATCH & SINGLE-FILE MATRIX)
+    // =========================================================================
+    function setupUploadListeners() {
+      const bindDrop = (zoneId, inputId, handler) => {
+        const zone = document.getElementById(zoneId);
+        const input = document.getElementById(inputId);
+        zone.addEventListener('click', () => input.click());
+        zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dropzone-active'); });
+        zone.addEventListener('dragleave', () => zone.classList.remove('dropzone-active'));
+        zone.addEventListener('drop', e => {
+          e.preventDefault();
+          zone.classList.remove('dropzone-active');
+          if (e.dataTransfer.files?.length) handler(e.dataTransfer.files);
+        });
+        input.addEventListener('change', e => {
+          if (e.target.files?.length) {
+            handler(e.target.files);
+            input.value = '';
+          }
+        });
+      };
+      bindDrop('batchDropZone', 'batchFileInput', handleBatchFiles);
+      bindDrop('matrixDropZone', 'matrixFileInput', handleMatrixFile);
+    }
+
+    function inferTimeAndPhase(rawLabel, fallbackTime) {
+      const clean = String(rawLabel || '').replace(/\.[^/.]+$/, '').trim();
+      const lower = clean.toLowerCase();
+      const isDark = /\b(dark|ads|adsorption|init|initial|blank|eq|equil)\b/i.test(lower);
+
+      const hrMatch = lower.match(/(-?\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)\b/);
+      if (hrMatch) {
+        const mins = parseFloat(hrMatch[1]) * 60;
+        return { timeMin: mins, phase: (mins < 0 || isDark) ? 'dark' : 'light' };
+      }
+      const minMatch = lower.match(/(-?\d+(?:\.\d+)?)\s*(?:min|mins|minute|minutes|m)\b/);
+      if (minMatch) {
+        const mins = parseFloat(minMatch[1]);
+        return { timeMin: (isDark && mins > 0) ? -mins : mins, phase: (mins < 0 || isDark) ? 'dark' : 'light' };
+      }
+      const numMatch = lower.match(/(?:^|[_\-\s(])(-?\d+(?:\.\d+)?)(?:$|[_\-\s)])/);
+      if (numMatch) {
+        const mins = parseFloat(numMatch[1]);
+        return { timeMin: (isDark && mins > 0) ? -mins : mins, phase: (mins < 0 || isDark) ? 'dark' : 'light' };
+      }
+      if (isDark) return { timeMin: -30, phase: 'dark' };
+      return { timeMin: fallbackTime, phase: 'light' };
+    }
+
+    function splitSmartLine(line) {
+      const trimmed = line.trim();
+      if (!trimmed) return [];
+      if (trimmed.includes('\t')) return trimmed.split('\t').map(s => s.trim());
+      if (trimmed.includes(';')) return trimmed.split(';').map(s => s.trim());
+      if (trimmed.includes(',')) return trimmed.split(',').map(s => s.trim());
+      return trimmed.split(/\s+/).filter(Boolean);
+    }
+
+    function parseNumStrict(token) {
+      if (token === null || token === undefined) return NaN;
+      const s = String(token).trim().replace(/^["']|["']$/g, '');
+      if (!s || /^\d{4}[-/]\d{1,2}[-/]\d{1,2}/.test(s) || /^\d{1,2}:\d{2}/.test(s)) return NaN;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : NaN;
+    }
+
+    function locateNumericSpectralBlock(rows2D) {
+      const isValid = (row) => {
+        if (!row || row.length < 2) return false;
+        const wl = parseNumStrict(row[0]);
+        const a1 = parseNumStrict(row[1]);
+        return Number.isFinite(wl) && wl >= 180 && wl <= 1250 && Number.isFinite(a1) && Math.abs(a1) < 25;
+      };
+      let startIdx = -1;
+      for (let i = 0; i < rows2D.length; i++) {
+        if (isValid(rows2D[i])) {
+          let count = 0;
+          for (let j = i; j < Math.min(rows2D.length, i + 6); j++) {
+            if (isValid(rows2D[j])) count++;
+          }
+          if (count >= Math.min(4, rows2D.length - i)) { startIdx = i; break; }
+        }
+      }
+      if (startIdx === -1) return { startIdx: -1, headerRow: null, strippedLines: 0, validRows: [] };
+
+      let headerRow = null;
+      for (let k = startIdx - 1; k >= Math.max(0, startIdx - 4); k--) {
+        if (rows2D[k] && rows2D[k].length >= 2 && rows2D[k].some(c => String(c || '').trim().length > 0)) {
+          headerRow = rows2D[k].map(c => String(c || '').trim().replace(/^["']|["']$/g, ''));
+          break;
+        }
+      }
+      const validRows = rows2D.slice(startIdx).filter(isValid);
+      return { startIdx, headerRow, strippedLines: startIdx, validRows };
+    }
+
+    async function handleBatchFiles(fileList) {
+      const active = getActiveSeries();
+      if (!active) return;
+      let totalStripped = 0, importedCount = 0, nextFallback = 0;
+      const imported = [];
+
+      for (const file of Array.from(fileList)) {
+        const text = await file.text();
+        const parsed = locateNumericSpectralBlock(text.split(/\r?\n/).map(splitSmartLine));
+        if (parsed.validRows.length < 4) {
+          showToast(`Skipped "${file.name}": no valid UV-Vis numeric block`, '!');
+          continue;
+        }
+        totalStripped += parsed.strippedLines;
+        const points = parsed.validRows.map(r => ({ wl: parseNumStrict(r[0]), abs: parseNumStrict(r[1]) })).sort((a, b) => a.wl - b.wl);
+        const inferred = inferTimeAndPhase(file.name, nextFallback);
+        if (inferred.timeMin >= nextFallback) nextFallback = inferred.timeMin + 15;
+        imported.push({
+          id: uid('pt'), label: file.name.replace(/\.[^/.]+$/, ''),
+          timeMin: inferred.timeMin, phase: inferred.phase, included: true, sdRatio: 0, manualAbs: null, points,
+        });
+        importedCount++;
+      }
+
+      if (importedCount > 0) {
+        active.spectra = imported;
+        const badge = document.getElementById('parserStatusBadge');
+        badge.textContent = `Smart Parser: Imported ${importedCount} spectra into "${active.name}" (${totalStripped} metadata lines stripped).`;
+        badge.classList.remove('hidden');
+        renderTimepointTable();
+        recomputeAndRender();
+        showToast(`Imported ${importedCount} spectra (${totalStripped} header lines stripped)`);
+      }
+    }
+
+    async function handleMatrixFile(fileList) {
+      const file = fileList[0];
+      const active = getActiveSeries();
+      if (!file || !active) return;
+      let rows2D = [];
+      const ext = file.name.split('.').pop().toLowerCase();
+
+      try {
+        if (ext === 'xlsx' || ext === 'xls') {
+          const buf = await file.arrayBuffer();
+          const wb = XLSX.read(buf, { type: 'array' });
+          rows2D = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true });
+        } else {
+          rows2D = (await file.text()).split(/\r?\n/).map(splitSmartLine);
+        }
+      } catch (err) {
+        showToast(`Read error: ${err.message}`, '!');
+        return;
+      }
+
+      const parsed = locateNumericSpectralBlock(rows2D);
+      if (parsed.validRows.length < 4) {
+        showToast(`No valid UV-Vis matrix found in "${file.name}"`, '!');
+        return;
+      }
+
+      const maxCols = Math.max(...parsed.validRows.slice(0, 20).map(r => r.length));
+      const newSpectra = [];
+      let fallback = 0;
+
+      for (let c = 1; c < maxCols; c++) {
+        const pts = [];
+        for (const r of parsed.validRows) {
+          const wl = parseNumStrict(r[0]), abs = parseNumStrict(r[c]);
+          if (Number.isFinite(wl) && Number.isFinite(abs)) pts.push({ wl, abs });
+        }
+        if (pts.length < 4) continue;
+        pts.sort((a, b) => a.wl - b.wl);
+        const colHeader = (parsed.headerRow && parsed.headerRow[c]) ? parsed.headerRow[c] : `${fallback} min`;
+        const inferred = inferTimeAndPhase(colHeader, fallback);
+        if (inferred.timeMin >= fallback) fallback = inferred.timeMin + 15;
+        newSpectra.push({
+          id: uid('pt'), label: colHeader, timeMin: inferred.timeMin, phase: inferred.phase,
+          included: true, sdRatio: 0, manualAbs: null, points: pts,
+        });
+      }
+
+      if (newSpectra.length > 0) {
+        active.spectra = newSpectra;
+        const badge = document.getElementById('parserStatusBadge');
+        badge.textContent = `Matrix Parser: Imported ${newSpectra.length} timepoints from "${file.name}" (${parsed.strippedLines} header lines stripped).`;
+        badge.classList.remove('hidden');
+        renderTimepointTable();
+        recomputeAndRender();
+        showToast(`Imported ${newSpectra.length} spectra from matrix`);
+      }
+    }
+
+    // =========================================================================
+    // V3 KINETIC ENGINE: GAUSS-NEWTON NONLINEAR PFO (+95% CI), PFO-LIN, PZO, PSO
+    // =========================================================================
+    function getBaselineOffset(points) {
+      if (!points || points.length === 0) return 0;
+      const mode = state.global.baselineMode;
+      if (mode === 'none') return 0;
+      if (mode === 'min_scan') return Math.min(...points.map(p => p.abs));
+      if (mode === 'range_750_800') {
+        const band = points.filter(p => p.wl >= 750 && p.wl <= 800);
+        if (band.length > 0) return band.reduce((a, p) => a + p.abs, 0) / band.length;
+        const tail = points.slice(-5);
+        return tail.reduce((a, p) => a + p.abs, 0) / tail.length;
+      }
+      const refWl = state.global.baselineWl || 780;
+      let closest = points[0], minD = Math.abs(points[0].wl - refWl);
+      for (const p of points) {
+        const d = Math.abs(p.wl - refWl);
+        if (d < minD) { minD = d; closest = p; }
+      }
+      return closest.abs;
+    }
+
+    function interpolateAbs(points, targetWl) {
+      if (!points || points.length === 0) return 0;
+      if (targetWl <= points[0].wl) return points[0].abs;
+      if (targetWl >= points[points.length - 1].wl) return points[points.length - 1].abs;
+      for (let i = 0; i < points.length - 1; i++) {
+        const a = points[i], b = points[i + 1];
+        if (targetWl >= a.wl && targetWl <= b.wl) {
+          const span = b.wl - a.wl;
+          return span === 0 ? a.abs : a.abs + ((targetWl - a.wl) / span) * (b.abs - a.abs);
+        }
+      }
+      return points[0].abs;
+    }
+
+    function detectPeakInWindow(points, winMin, winMax) {
+      if (!points || points.length === 0) return null;
+      const pool = points.filter(p => p.wl >= winMin && p.wl <= winMax);
+      const search = pool.length > 0 ? pool : points;
+      let best = search[0];
+      for (const p of search) if (p.abs > best.abs) best = p;
+      return best;
+    }
+
+    // Gauss-Newton Nonlinear Least Squares for C_t/C_0 = exp(-k * t)
+    function fitNonlinearPFO(ts, ys, kInit) {
+      const n = ts.length;
+      if (n < 2) return { k: 0, ci95: 0, r2: 0, rmse: 0, halfLife: null };
+
+      let k = Number.isFinite(kInit) && kInit > 0 ? kInit : 0.01;
+      for (let iter = 0; iter < 50; iter++) {
+        let jtj = 0, jtr = 0;
+        for (let i = 0; i < n; i++) {
+          const t = ts[i];
+          const pred = Math.exp(-k * t);
+          const resid = ys[i] - pred;
+          const jac = -t * pred; // d(exp(-k*t))/dk
+          jtj += jac * jac;
+          jtr += jac * resid;
+        }
+        if (jtj < 1e-18) break;
+        const delta = jtr / jtj;
+        k = Math.max(0, k + delta);
+        if (Math.abs(delta) < 1e-10) break;
+      }
+
+      // Compute SSE, RMSE, Nonlinear R^2, and Jacobian 95% CI
+      const yMean = ys.reduce((a, b) => a + b, 0) / n;
+      let sse = 0, sst = 0, jtjFinal = 0;
+      for (let i = 0; i < n; i++) {
+        const t = ts[i];
+        const pred = Math.exp(-k * t);
+        const resid = ys[i] - pred;
+        sse += resid * resid;
+        sst += Math.pow(ys[i] - yMean, 2);
+        const jac = -t * pred;
+        jtjFinal += jac * jac;
+      }
+
+      const df = Math.max(1, n - 1);
+      const rmse = Math.sqrt(sse / n);
+      const r2 = sst > 1e-14 ? (1 - sse / sst) : 0;
+      const s2 = sse / df;
+      const seK = jtjFinal > 1e-18 ? Math.sqrt(s2 / jtjFinal) : 0;
+      const ci95 = getStudentT95(df) * seK;
+      const halfLife = k > 1e-6 ? Math.log(2) / k : null;
+
+      return { k, ci95, r2, rmse, halfLife };
+    }
+
+    function computeRmseInRatioSpace(ysActual, ysPred) {
+      if (ysActual.length === 0) return 0;
+      let sse = 0;
+      for (let i = 0; i < ysActual.length; i++) {
+        sse += Math.pow(ysActual[i] - ysPred[i], 2);
+      }
+      return Math.sqrt(sse / ysActual.length);
+    }
+
+    // Kinetic transforms have a known initial condition at tau = 0.
+    // Fit through the origin so the fitted model respects C(tau=0)/C0 = 1.
+    function regressionThroughOrigin(xs, ys) {
+      if (!Array.isArray(xs) || !Array.isArray(ys) || xs.length !== ys.length || xs.length < 2) {
+        return { slope: 0, r2: 0 };
+      }
+      let sumXX = 0, sumXY = 0;
+      for (let i = 0; i < xs.length; i++) {
+        sumXX += xs[i] * xs[i];
+        sumXY += xs[i] * ys[i];
+      }
+      const slope = sumXX > 1e-14 ? sumXY / sumXX : 0;
+      const mean = ys.reduce((a, b) => a + b, 0) / ys.length;
+      let ssRes = 0, ssTot = 0;
+      for (let i = 0; i < ys.length; i++) {
+        ssRes += Math.pow(ys[i] - slope * xs[i], 2);
+        ssTot += Math.pow(ys[i] - mean, 2);
+      }
+      return { slope, r2: ssTot > 1e-14 ? 1 - ssRes / ssTot : 0 };
+    }
+
+    function computeSeriesMetrics(seriesObj) {
+      const reactor = state.global.perSeriesReactor ? seriesObj.reactor : {
+        ...state.global.reactor,
+        massMg: seriesObj.role === 'photolysis' ? 0 : state.global.reactor.massMg,
+        betM2g: seriesObj.role === 'photolysis' ? 0 : state.global.reactor.betM2g,
+      };
+      const c0 = Math.max(0.01, reactor.c0MgL || 10);
+      const winMin = state.global.winMin || 400;
+      const winMax = state.global.winMax || 750;
+
+      const sorted = [...seriesObj.spectra].sort((a, b) => a.timeMin - b.timeMin);
+      const processedAll = sorted.map(sp => {
+        if (sp.points && sp.points.length >= 2) {
+          const offset = getBaselineOffset(sp.points);
+          const corrected = sp.points.map(p => ({ wl: p.wl, abs: Math.max(0, p.abs - offset) }));
+          const localPeak = detectPeakInWindow(corrected, winMin, winMax);
+          return { ...sp, corrected, localPeakWl: localPeak ? localPeak.wl : null, localPeakAbs: localPeak ? localPeak.abs : 0 };
+        }
+        return { ...sp, corrected: [], localPeakWl: state.global.manualLambda, localPeakAbs: sp.manualAbs ?? 0 };
+      });
+
+      const includedProc = processedAll.filter(s => s.included);
+      if (includedProc.length === 0) return { empty: true, processedAll, reactor };
+
+      const lightPts = includedProc.filter(p => p.phase === 'light' && p.timeMin >= 0);
+      const refSpec = lightPts[0] || includedProc[0];
+      let targetLambda = (state.global.useManualLambda && Number.isFinite(state.global.manualLambda))
+        ? state.global.manualLambda
+        : (refSpec.localPeakWl !== null ? refSpec.localPeakWl : (POLLUTANT_PRESETS[state.global.dyePreset]?.lambda || 664));
+
+      const withAbs = includedProc.map(p => {
+        const absAtLambda = (p.corrected.length >= 2)
+          ? Math.max(1e-5, interpolateAbs(p.corrected, targetLambda))
+          : Math.max(1e-5, p.manualAbs ?? 1e-5);
+        return { ...p, absAtLambda };
+      });
+
+      const darkWithAbs = withAbs.filter(p => p.phase === 'dark' || p.timeMin < 0);
+      const lightWithAbs = withAbs.filter(p => p.phase === 'light' && p.timeMin >= 0);
+
+      const aInit = darkWithAbs.length > 0 ? darkWithAbs[0].absAtLambda : (lightWithAbs[0]?.absAtLambda || withAbs[0].absAtLambda);
+      const a0 = lightWithAbs.length > 0 ? lightWithAbs[0].absAtLambda : aInit;
+      const aFinal = withAbs[withAbs.length - 1].absAtLambda;
+
+      const hasDarkPhase = darkWithAbs.length > 0;
+      const darkAdsPct = hasDarkPhase ? Math.max(0, ((aInit - a0) / aInit) * 100) : 0;
+      const overallRemPct = Math.max(0, ((aInit - aFinal) / aInit) * 100);
+      const photoRemPct = lightWithAbs.length >= 2 ? Math.max(0, ((a0 - lightWithAbs[lightWithAbs.length - 1].absAtLambda) / a0) * 100) : 0;
+
+      // Beer-Lambert Guardrails
+      const highA0Warning = a0 > 1.8 || aInit > 1.8;
+      const lowAbsPoints = lightWithAbs.filter(p => p.absAtLambda < 0.03);
+      const hasLowAbsWarning = lowAbsPoints.length > 0;
+
+      const fullCurve = withAbs.map(p => ({
+        id: p.id, label: p.label, timeMin: p.timeMin, phase: p.phase,
+        abs: p.absAtLambda, ratioInit: p.absAtLambda / aInit, ratioLight: p.absAtLambda / a0,
+        sdRatio: p.sdRatio || 0, degOverallPct: Math.max(0, (1 - p.absAtLambda / aInit) * 100),
+      }));
+
+      // Strictly light-phase points (t >= 0) normalized to A_0
+      const tStart = lightWithAbs.length > 0 ? lightWithAbs[0].timeMin : 0;
+      const kineticPts = lightWithAbs.map(p => {
+        const tau = Math.max(0, p.timeMin - tStart);
+        const rel = Math.max(1e-5, p.absAtLambda / a0);
+        const ct = c0 * rel;
+        return {
+          timeMin: p.timeMin, tau, abs: p.absAtLambda, rel, ct,
+          lnC0Ct: Math.log(1 / rel), invNormDiff: (1 / rel) - 1,
+          lowAbs: p.absAtLambda < 0.03,
+        };
+      });
+
+      const xsAll = kineticPts.map(d => d.tau);
+      const ysRatio = kineticPts.map(d => d.rel);
+
+      // 1) Linearized PFO (optionally excluding A_t < 0.03 AU; fallback if < 2 points remain)
+      const filteredLinPool = state.global.excludeLowAbsLin
+        ? kineticPts.filter(d => !d.lowAbs)
+        : kineticPts;
+      const linPool = filteredLinPool.length >= 2 ? filteredLinPool : kineticPts;
+      const pfoLinReg = regressionThroughOrigin(linPool.map(d => d.tau), linPool.map(d => d.lnC0Ct));
+      const k1Lin = Math.max(0, pfoLinReg.slope);
+      const pfoLinPredRatio = xsAll.map(t => Math.exp(-k1Lin * t));
+      const pfoLinRmse = computeRmseInRatioSpace(ysRatio, pfoLinPredRatio);
+
+      // 2) Nonlinear PFO (Gauss-Newton on untransformed C_t/C_0)
+      const pfoNL = fitNonlinearPFO(xsAll, ysRatio, k1Lin > 0 ? k1Lin : 0.01);
+      const linBiasPct = pfoNL.k > 1e-6 ? ((k1Lin - pfoNL.k) / pfoNL.k) * 100 : 0;
+
+      // 3) Pseudo-Zero-Order: C_t/C_0 = 1 - k0_norm * t
+      const pzoReg = regressionThroughOrigin(xsAll, ysRatio.map(y => y - 1));
+      const k0Norm = Math.max(0, -pzoReg.slope);
+      const k0MgL = k0Norm * c0;
+      const pzoPredRatio = xsAll.map(t => Math.max(0, 1 - k0Norm * t));
+      const pzoRmse = computeRmseInRatioSpace(ysRatio, pzoPredRatio);
+
+      // 4) Pseudo-Second-Order: (1/(C_t/C_0) - 1) = k2_norm * t
+      const psoReg = regressionThroughOrigin(xsAll, kineticPts.map(d => d.invNormDiff));
+      const k2Norm = Math.max(0, psoReg.slope);
+      const psoPredRatio = xsAll.map(t => 1 / (1 + k2Norm * t));
+      const psoRmse = computeRmseInRatioSpace(ysRatio, psoPredRatio);
+
+      // Determine Best-Fitting Model (Lowest RMSE in C_t/C_0 space)
+      let bestModel = '—';
+      let bestRmse = 0;
+      if (kineticPts.length >= 2) {
+        if (pfoNL.k < 1e-4 && k0Norm < 1e-4) {
+          bestModel = 'Negligible';
+          bestRmse = pfoNL.rmse;
+        } else {
+          const candidates = [
+            { name: 'PFO-NL',  rmse: pfoNL.rmse },
+            { name: 'PFO-Lin', rmse: pfoLinRmse },
+            { name: 'PZO',     rmse: pzoRmse },
+            { name: 'PSO',     rmse: psoRmse },
+          ].filter(m => Number.isFinite(m.rmse));
+          candidates.sort((a, b) => a.rmse - b.rmse);
+          bestModel = candidates[0].name;
+          bestRmse = candidates[0].rmse;
+        }
+      }
+
+      // Normalization: k/m and k_BET
+      const massG = (seriesObj.role === 'photolysis' || !reactor.massMg || reactor.massMg <= 0) ? 0 : (reactor.massMg / 1000);
+      const kPerMass = (massG > 0 && pfoNL.k > 0) ? (pfoNL.k / massG) : null;
+      const kBet = (massG > 0 && reactor.betM2g > 0 && pfoNL.k > 0) ? (pfoNL.k / (massG * reactor.betM2g)) : null;
+
+      // IUPAC Bolton E_EO & Validity Check
+      const eeo = (pfoNL.k > 1e-5 && reactor.powerW > 0 && reactor.volumeMl > 0)
+        ? (38.3764 * reactor.powerW) / (reactor.volumeMl * pfoNL.k)
+        : null;
+      const eeoInvalid = (eeo !== null) && (bestModel !== 'PFO-NL' || pfoNL.r2 < 0.90);
+
+      // Peak Shift & UV Intermediate Zone (250-300 nm)
+      let maxShiftDelta = 0, initialPeakWl = targetLambda, shiftedPeakWl = targetLambda, uvIntermediateDetected = false;
+      const lightRaw = lightWithAbs.filter(p => p.corrected.length >= 5);
+      if (lightRaw.length >= 2) {
+        const firstPk = detectPeakInWindow(lightRaw[0].corrected, winMin, winMax);
+        if (firstPk) {
+          initialPeakWl = firstPk.wl;
+          for (let i = 1; i < lightRaw.length; i++) {
+            const pk = detectPeakInWindow(lightRaw[i].corrected, winMin, winMax);
+            if (pk && pk.abs >= Math.max(0.04, firstPk.abs * 0.05)) {
+              const d = pk.wl - initialPeakWl;
+              if (Math.abs(d) > Math.abs(maxShiftDelta)) { maxShiftDelta = d; shiftedPeakWl = pk.wl; }
+            }
+          }
+          const t0Uv = detectPeakInWindow(lightRaw[0].corrected, 250, 300);
+          const midSpec = lightRaw[Math.floor(lightRaw.length / 2)];
+          const midUv = detectPeakInWindow(midSpec.corrected, 250, 300);
+          const midVis = detectPeakInWindow(midSpec.corrected, winMin, winMax);
+          if (t0Uv && midUv && midVis && firstPk.abs > 0.1) {
+            if ((midUv.abs / Math.max(0.05, midVis.abs)) > (t0Uv.abs / firstPk.abs) * 1.4 && midUv.abs > 0.14) {
+              uvIntermediateDetected = true;
+            }
+          }
+        }
+      }
+
+      // Dye Self-Sensitization Trigger: Colored Dye + Visible (>400 nm) + Eg > 3.0 eV
+      const selfSensitizationAlert = state.global.isColoredDye &&
+        state.global.lightRegime === 'Visible (>400 nm)' &&
+        (reactor.bandgapEv > 3.0) &&
+        seriesObj.role !== 'photolysis';
+
+      const bestPred = kineticPts.map(pt => {
+        if (bestModel === 'PFO-NL' || bestModel === 'Negligible') return Math.exp(-pfoNL.k * pt.tau);
+        if (bestModel === 'PFO-Lin') return Math.exp(-k1Lin * pt.tau);
+        if (bestModel === 'PZO') return Math.max(0, 1 - k0Norm * pt.tau);
+        return 1 / (1 + k2Norm * pt.tau);
+      });
+      const residualRows = kineticPts.map((pt,i)=>({time:pt.tau, observed:pt.rel, predicted:bestPred[i], residual:pt.rel-bestPred[i]}));
+      const residualMean = residualRows.length ? residualRows.reduce((a,r)=>a+r.residual,0)/residualRows.length : 0;
+      const residualRms = residualRows.length ? Math.sqrt(residualRows.reduce((a,r)=>a+r.residual*r.residual,0)/residualRows.length) : 0;
+      const residualSignChanges = residualRows.slice(1).filter((r,i)=>r.residual*residualRows[i].residual<0).length;
+
+      return {
+        empty: false, processedAll, reactor, targetLambda, aInit, a0,
+        hasDarkPhase, darkAdsPct, photoRemPct, overallRemPct,
+        highA0Warning, hasLowAbsWarning, lowAbsCount: lowAbsPoints.length,
+        fullCurve, kineticPts,
+        pfoNL,
+        pfoLin: { k1: k1Lin, intercept: 0, r2: pfoLinReg.r2, rmse: pfoLinRmse, biasPct: linBiasPct },
+        pzo:    { k0Norm, k0MgL, intercept: 1, slope: -k0Norm, r2: pzoReg.r2, rmse: pzoRmse },
+        pso:    { k2Norm, intercept: 0, r2: psoReg.r2, rmse: psoRmse },
+        bestModel, bestRmse,
+        residualDiagnostics: {rows:residualRows, mean:residualMean, rms:residualRms, signChanges:residualSignChanges},
+        kPerMass, kBet, eeo, eeoInvalid,
+        selfSensitizationAlert,
+        peakShift: {
+          hasWarning: Math.abs(maxShiftDelta) >= 3,
+          delta: maxShiftDelta, initialWl: initialPeakWl, shiftedWl: shiftedPeakWl, uvIntermediateDetected,
+        },
+      };
+    }
+
+    function computeScavengerSummary() {
+      const mode = state.global.scavengerMode;
+      const control = state.scavengers.find(s => s.isControl) || state.scavengers[0];
+      const ctrlVal = Math.max(1e-6, control ? (mode === 'rate' ? control.k1 : control.degPct) : 1);
+
+      const rows = state.scavengers.map(s => {
+        const val = mode === 'rate' ? s.k1 : s.degPct;
+        const sd = mode === 'rate' ? (s.k1Sd || 0) : (s.degSd || 0);
+        // Do NOT clamp negative inhibition to zero!
+        const inhibitionPct = s.isControl ? 0 : ((ctrlVal - val) / ctrlVal) * 100;
+        const inhibSdPct = s.isControl ? 0 : (sd / ctrlVal) * 100;
+        return { ...s, val, sd, inhibitionPct, inhibSdPct, isNegativeArtifact: !s.isControl && inhibitionPct < 0 };
+      });
+
+      const positiveRanked = rows.filter(r => !r.isControl && r.inhibitionPct >= 0).sort((a, b) => b.inhibitionPct - a.inhibitionPct);
+      const negativeArtifacts = rows.filter(r => r.isNegativeArtifact);
+      const orderStr = positiveRanked.map(r => r.species).join(' > ');
+      return { mode, rows, positiveRanked, negativeArtifacts, orderStr, ctrlVal };
+    }
+
+    function recomputeAndRender() {
+      computed = {};
+      state.series.forEach(s => { computed[s.id] = computeSeriesMetrics(s); });
+      renderScientificAlerts();
+      renderKpiCards();
+      renderComparativeTable();
+      renderResidualDiagnostics();
+      renderTimepointTable();
+      renderPublicationSvg();
+      renderResultsDraft();
+      saveState();
+    }
+
+    // =========================================================================
+    // UI RENDERING: ALERTS, KPIs, TABLES & DRAFT
+    // =========================================================================
+    function escapeHtml(str) {
+      return String(str ?? '').replace(/[<>&'"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', "'": '&apos;', '"': '&quot;' }[c]));
+    }
+
+    function updatePollutantTypeBadge() {
+      const b = document.getElementById('pollutantTypeBadge');
+      if (state.global.isColoredDye) {
+        b.textContent = 'Colored Dye';
+        b.className = 'text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200';
+      } else {
+        b.textContent = 'Colorless Pollutant';
+        b.className = 'text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200';
+      }
+    }
+
+    function syncAllControls() {
+      syncQuickSeriesDropdown();
+      renderSeriesList();
+      document.getElementById('dyePresetSelect').value = state.global.dyePreset;
+      document.getElementById('pollutantNameInput').value = state.global.pollutantName;
+      document.getElementById('pollutantClassSelect').value = state.global.isColoredDye ? 'dye' : 'colorless';
+      updatePollutantTypeBadge();
+      document.getElementById('winMinInput').value = state.global.winMin;
+      document.getElementById('winMaxInput').value = state.global.winMax;
+      document.getElementById('manualLambdaToggle').checked = state.global.useManualLambda;
+      document.getElementById('manualLambdaInput').value = state.global.manualLambda;
+      document.getElementById('manualLambdaInput').disabled = !state.global.useManualLambda;
+      document.getElementById('manualLambdaSlider').value = state.global.manualLambda;
+      document.getElementById('manualLambdaSliderWrap').classList.toggle('hidden', !state.global.useManualLambda);
+      document.getElementById('baselineModeSelect').value = state.global.baselineMode;
+      document.getElementById('baselineWlSlider').value = state.global.baselineWl;
+      document.getElementById('baselineWlLabel').textContent = `${state.global.baselineWl} nm`;
+      document.getElementById('customBaselineWlBox').style.opacity = state.global.baselineMode === 'custom_wl' ? '1' : '0.4';
+      document.getElementById('baselineWlSlider').disabled = state.global.baselineMode !== 'custom_wl';
+      document.getElementById('excludeLowAbsToggle').checked = state.global.excludeLowAbsLin;
+
+      syncReactorInputs();
+      syncScavengerModeUI();
+      renderScavengerTable();
+      renderRecyclabilityTable();
+      syncStyleControls();
+    }
+
+    function syncQuickSeriesDropdown() {
+      document.getElementById('activeSeriesQuickSelect').innerHTML = state.series.map(s =>
+        `<option value="${s.id}" ${s.id === state.activeSeriesId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
+      ).join('');
+    }
+
+    function syncReactorInputs() {
+      const active = getActiveSeries();
+      document.getElementById('perSeriesReactorToggle').checked = state.global.perSeriesReactor;
+      const r = (state.global.perSeriesReactor && active) ? active.reactor : state.global.reactor;
+      document.getElementById('reactorC0Input').value = r.c0MgL;
+      document.getElementById('reactorVolumeInput').value = r.volumeMl;
+      document.getElementById('reactorMassInput').value = r.massMg;
+      document.getElementById('reactorBetInput').value = r.betM2g;
+      document.getElementById('reactorPowerInput').value = r.powerW;
+      document.getElementById('bandgapInput').value = r.bandgapEv;
+      document.getElementById('powerTypeSelect').value = state.global.powerType;
+      document.getElementById('irradianceInput').value = state.global.irradianceMwCm2;
+      document.getElementById('lightRegimeSelect').value = state.global.lightRegime;
+      document.getElementById('tocInput').value = state.global.tocPct !== null ? state.global.tocPct : '';
+      document.getElementById('codInput').value = state.global.codPct !== null ? state.global.codPct : '';
+    }
+
+    function syncScavengerModeUI() {
+      const isRate = state.global.scavengerMode === 'rate';
+      document.getElementById('scavModeRateBtn').className = isRate
+        ? 'py-1.5 px-2 rounded bg-white text-ink-900 shadow-xs cursor-pointer'
+        : 'py-1.5 px-2 rounded text-gray-600 hover:text-ink-900 cursor-pointer';
+      document.getElementById('scavModeDegBtn').className = !isRate
+        ? 'py-1.5 px-2 rounded bg-white text-ink-900 shadow-xs cursor-pointer'
+        : 'py-1.5 px-2 rounded text-gray-600 hover:text-ink-900 cursor-pointer';
+      document.getElementById('scavValHeader').innerHTML = isRate ? 'k<sub>1</sub>' : 'Deg%';
+    }
+
+    function syncStyleControls() {
+      document.getElementById('figTitleInput').value = state.style.title;
+      document.getElementById('figFontSelect').value = state.style.font;
+      document.getElementById('figPaletteSelect').value = state.style.palette;
+      document.getElementById('figPanelCSelect').value = state.style.panelCMode;
+      document.getElementById('figPanelDSelect').value = state.style.panelDMode;
+      document.getElementById('figGridToggle').checked = state.style.showGrid;
+
+      const on = 'px-2 py-1 font-semibold rounded bg-white text-ink-900 shadow-xs cursor-pointer';
+      const off = 'px-2 py-1 font-semibold rounded text-gray-600 hover:text-ink-900 cursor-pointer';
+      document.getElementById('quickCPfoBtn').className = state.style.panelCMode === 'pfo' ? on : off;
+      document.getElementById('quickCPzoBtn').className = state.style.panelCMode === 'pzo' ? on : off;
+      document.getElementById('quickCPsoBtn').className = state.style.panelCMode === 'pso' ? on : off;
+      document.getElementById('quickDScavBtn').className = state.style.panelDMode === 'scavenger' ? on : off;
+      document.getElementById('quickDRecycBtn').className = state.style.panelDMode === 'recyclability' ? on : off;
+    }
+
+    function renderResidualDiagnostics() {
+      const active=getActiveSeries(); const comp=active ? computed[active.id] : null;
+      const el=document.getElementById('residualDiagnostics'); if(!el) return;
+      if(!comp || comp.empty || !comp.residualDiagnostics || !comp.residualDiagnostics.rows.length){el.innerHTML='<p class="text-gray-400">No eligible light-phase observations for residual analysis.</p>';return;}
+      const d=comp.residualDiagnostics, maxAbs=Math.max(0.005,...d.rows.map(r=>Math.abs(r.residual)));
+      const W=720,H=190,L=62,R=12,T=14,B=28, x=i=>L+i*(W-L-R)/Math.max(1,d.rows.length-1), y=v=>T+(maxAbs-v)*(H-T-B)/(2*maxAbs);
+      const dots=d.rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.residual)}" r="4" fill="#334155"><title>t=${r.time.toFixed(3)} min; residual=${r.residual.toFixed(5)}</title></circle>`).join('');
+      el.innerHTML=`<div class="grid grid-cols-3 gap-2 mb-3"><div class="bg-gray-50 border border-gray-200 rounded p-2"><div class="text-[10px] text-gray-500 uppercase">Mean residual</div><strong class="font-mono">${d.mean.toFixed(5)}</strong></div><div class="bg-gray-50 border border-gray-200 rounded p-2"><div class="text-[10px] text-gray-500 uppercase">Residual RMS</div><strong class="font-mono">${d.rms.toFixed(5)}</strong></div><div class="bg-gray-50 border border-gray-200 rounded p-2"><div class="text-[10px] text-gray-500 uppercase">Sign changes</div><strong class="font-mono">${d.signChanges} / ${Math.max(0,d.rows.length-1)}</strong></div></div><div class="overflow-x-auto"><svg viewBox="0 0 ${W} ${H}" class="w-full min-w-[420px]" role="img" aria-label="Residual scatter plot"><line x1="${L}" y1="${y(0)}" x2="${W-R}" y2="${y(0)}" stroke="#dc2626" stroke-dasharray="5 4"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H-B}" stroke="#9ca3af"/><line x1="${L}" y1="${H-B}" x2="${W-R}" y2="${H-B}" stroke="#9ca3af"/>${dots}<text x="${L}" y="${H-7}" font-size="10" fill="#64748b">Observation order (increasing light time) →</text><text x="${L-6}" y="${T+4}" text-anchor="end" font-size="9.5" font-family="monospace" fill="#64748b">+${maxAbs.toFixed(4)}</text><text x="${L-6}" y="${y(0)+3}" text-anchor="end" font-size="9.5" font-family="monospace" fill="#64748b">0.0000</text><text x="${L-6}" y="${H-B}" text-anchor="end" font-size="9.5" font-family="monospace" fill="#64748b">-${maxAbs.toFixed(4)}</text></svg></div><p class="text-[10px] text-gray-500 mt-1">Model: <strong>${comp.bestModel}</strong> · points: ${d.rows.length}. Random scatter around zero is preferable; runs, curvature or changing spread suggest model misspecification or heteroscedasticity. Small n limits interpretation.</p><div class="overflow-x-auto mt-2"><table class="w-full text-left text-[10px]"><thead><tr class="border-b"><th class="py-1">t (min)</th><th>Observed</th><th>Predicted</th><th>Residual</th></tr></thead><tbody>${d.rows.map(r=>`<tr class="border-b border-gray-100"><td class="py-1 font-mono">${r.time.toFixed(3)}</td><td class="font-mono">${r.observed.toFixed(5)}</td><td class="font-mono">${r.predicted.toFixed(5)}</td><td class="font-mono">${r.residual.toFixed(5)}</td></tr>`).join('')}</tbody></table></div>`;
+    }
+
+    function renderSeriesList() {
+      document.getElementById('seriesCountBadge').textContent = `${state.series.length} series`;
+      document.getElementById('seriesListContainer').innerHTML = state.series.map(s => {
+        const isAct = s.id === state.activeSeriesId;
+        return `
+          <div class="rounded-md border p-2.5 transition ${isAct ? 'border-ink-900 bg-gray-50' : 'border-gray-200 bg-white hover:border-gray-300'}">
+            <div class="flex items-center gap-2">
+              <input type="checkbox" ${s.visible ? 'checked' : ''} onchange="updateSeriesField('${s.id}', 'visible', this.checked)" class="rounded border-gray-300 cursor-pointer" />
+              <input type="color" value="${s.color}" onchange="updateSeriesField('${s.id}', 'color', this.value)" class="w-5 h-5 shrink-0" />
+              <input type="text" value="${escapeHtml(s.name)}" onchange="updateSeriesField('${s.id}', 'name', this.value)" class="flex-1 min-w-0 text-xs font-semibold text-ink-900 bg-transparent border-b border-transparent focus:border-gray-400 focus:outline-none py-0.5" />
+            </div>
+            <div class="mt-2 flex items-center justify-between gap-2 text-[11px]">
+              <select onchange="updateSeriesField('${s.id}', 'role', this.value)" class="px-1.5 py-0.5 text-[10.5px] border border-gray-200 rounded bg-white text-gray-700 cursor-pointer">
+                <option value="active" ${s.role === 'active' ? 'selected' : ''}>Target Catalyst</option>
+                <option value="reference" ${s.role === 'reference' ? 'selected' : ''}>Reference Oxide</option>
+                <option value="photolysis" ${s.role === 'photolysis' ? 'selected' : ''}>Photolysis Blank</option>
+              </select>
+              <div class="flex items-center gap-1.5">
+                <button onclick="selectActiveSeries('${s.id}')" class="px-2 py-0.5 rounded font-medium cursor-pointer ${isAct ? 'bg-ink-900 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'}">${isAct ? 'Active' : 'Inspect'}</button>
+                <button onclick="deleteSeries('${s.id}')" class="px-1.5 py-0.5 rounded text-gray-400 hover:text-red-600 hover:bg-red-50 cursor-pointer">&times;</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderTimepointTable() {
+      const active = getActiveSeries();
+      const tbody = document.getElementById('timepointTableBody');
+      if (!active || active.spectra.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="py-5 text-center text-gray-400 font-sans">No spectra loaded. Upload files above.</td></tr>`;
+        return;
+      }
+      const comp = computed[active.id];
+      const list = comp ? comp.processedAll : active.spectra;
+      tbody.innerHTML = list.map(sp => {
+        const peakVal = sp.corrected && sp.corrected.length >= 2
+          ? interpolateAbs(sp.corrected, comp?.targetLambda || 664) : (sp.manualAbs ?? 0);
+        const isDark = sp.phase === 'dark' || sp.timeMin < 0;
+        const lowFlag = !isDark && peakVal < 0.03 ? 'text-amber-700 font-bold' : (peakVal > 1.8 ? 'text-red-700 font-bold' : 'text-gray-800');
+        return `
+          <tr class="${sp.included ? 'hover:bg-gray-50' : 'opacity-45 bg-gray-50'}">
+            <td class="py-1 px-1 text-center"><input type="checkbox" ${sp.included ? 'checked' : ''} onchange="updateTimepointField('${sp.id}', 'included', this.checked)" class="rounded border-gray-300 cursor-pointer" /></td>
+            <td class="py-1 px-1 font-sans text-gray-800 max-w-[78px] truncate"><input type="text" value="${escapeHtml(sp.label)}" onchange="updateTimepointField('${sp.id}', 'label', this.value)" class="w-full bg-transparent focus:outline-none focus:bg-white rounded px-0.5" /></td>
+            <td class="py-1 px-1"><input type="number" step="5" value="${sp.timeMin}" onchange="updateTimepointField('${sp.id}', 'timeMin', this.value)" class="w-11 px-1 py-0.5 border border-gray-200 rounded bg-white text-[10.5px]" /></td>
+            <td class="py-1 px-1">
+              <select onchange="updateTimepointField('${sp.id}', 'phase', this.value)" class="px-1 py-0.5 text-[10px] border border-gray-200 rounded font-sans ${isDark ? 'bg-gray-200 font-semibold' : 'bg-white'}">
+                <option value="dark" ${isDark ? 'selected' : ''}>Dark</option>
+                <option value="light" ${!isDark ? 'selected' : ''}>Light</option>
+              </select>
+            </td>
+            <td class="py-1 px-1 text-right ${lowFlag}">
+              ${sp.points && sp.points.length >= 2 ? peakVal.toFixed(3) : `<input type="number" step="0.01" min="0" value="${peakVal.toFixed(3)}" onchange="updateTimepointField('${sp.id}', 'manualAbs', this.value)" class="w-11 text-right px-1 py-0.5 border border-gray-200 rounded bg-white" />`}
+            </td>
+            <td class="py-1 px-1"><input type="number" step="0.005" min="0" max="0.5" value="${sp.sdRatio ?? 0}" onchange="updateTimepointField('${sp.id}', 'sdRatio', this.value)" class="w-10 px-1 py-0.5 border border-gray-200 rounded bg-white text-[10px]" title="Replicate ±SD in Ct/C0" /></td>
+            <td class="py-1 px-1 text-center"><button onclick="deleteTimepoint('${sp.id}')" class="text-gray-400 hover:text-red-600 font-bold cursor-pointer">&times;</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function addManualTimepoint() {
+      const active = getActiveSeries();
+      if (!active) return;
+      const maxT = active.spectra.length > 0 ? Math.max(...active.spectra.map(s => s.timeMin)) : -15;
+      const newT = maxT + 15;
+      active.spectra.push({
+        id: uid('pt'), label: `${newT} min`, timeMin: newT, phase: newT < 0 ? 'dark' : 'light',
+        included: true, sdRatio: 0, manualAbs: 0.5, points: [],
+      });
+      renderTimepointTable();
+      recomputeAndRender();
+    }
+
+    function updateTimepointField(ptId, field, value) {
+      const active = getActiveSeries();
+      if (!active) return;
+      const pt = active.spectra.find(p => p.id === ptId);
+      if (!pt) return;
+      if (field === 'timeMin') {
+        const n = parseFloat(value); if (!Number.isFinite(n)) return;
+        pt.timeMin = n; pt.phase = n < 0 ? 'dark' : 'light';
+      } else if (field === 'phase') {
+        pt.phase = value;
+        if (value === 'dark' && pt.timeMin > 0) pt.timeMin = -pt.timeMin;
+        if (value === 'light' && pt.timeMin < 0) pt.timeMin = Math.abs(pt.timeMin);
+      } else if (field === 'manualAbs' || field === 'sdRatio') {
+        const n = parseFloat(value); if (Number.isFinite(n) && n >= 0) pt[field] = n;
+      } else {
+        pt[field] = value;
+      }
+      renderTimepointTable();
+      recomputeAndRender();
+    }
+
+    function deleteTimepoint(ptId) {
+      const active = getActiveSeries();
+      if (!active) return;
+      active.spectra = active.spectra.filter(p => p.id !== ptId);
+      renderTimepointTable();
+      recomputeAndRender();
+    }
+
+    function renderScientificAlerts() {
+      const active = getActiveSeries();
+      const comp = active ? computed[active.id] : null;
+      const scav = computeScavengerSummary();
+      const alerts = [];
+
+      if (comp && !comp.empty) {
+        if (comp.selfSensitizationAlert) {
+          alerts.push({
+            level: 'crimson',
+            title: 'Visible-Light Dye Self-Sensitization Alert',
+            body: `Colored dye "${state.global.pollutantName}" is paired with Visible (>400 nm) light and wide-bandgap catalyst (E_g = ${comp.reactor.bandgapEv.toFixed(2)} eV > 3.0 eV). Dye self-sensitized electron injection may mimic true photocatalysis; validate with a colorless pollutant (e.g., phenol or tetracycline).`
+          });
+        }
+        if (comp.highA0Warning) {
+          alerts.push({
+            level: 'crimson',
+            title: 'Beer–Lambert Linearity Warning (A₀ > 1.8 AU)',
+            body: `Initial absorbance (${Math.max(comp.aInit, comp.a0).toFixed(2)} AU) exceeds 1.8 AU, risking detector saturation and deviation from Beer–Lambert proportionality. Dilute aliquots before UV-Vis measurement.`
+          });
+        }
+        if (comp.hasLowAbsWarning) {
+          alerts.push({
+            level: 'amber',
+            title: `Low-Absorbance Linearization Noise (${comp.lowAbsCount} point${comp.lowAbsCount > 1 ? 's' : ''} < 0.03 AU)`,
+            body: `Late-stage absorbance below 0.03 AU amplifies noise in ln(C₀/Cₜ). ${state.global.excludeLowAbsLin ? 'These points are currently excluded from PFO-Lin while retained in Nonlinear PFO.' : 'Enable the Beer–Lambert Guard in the Series tab or rely on Nonlinear PFO.'}`
+          });
+        }
+        if (comp.peakShift.hasWarning) {
+          const ps = comp.peakShift;
+          const dir = ps.delta < 0 ? 'hypsochromic (blue)' : 'bathochromic (red)';
+          alerts.push({
+            level: 'amber',
+            title: `Spectral Peak Shift Detected (Δλ_max = ${ps.delta > 0 ? '+' : ''}${ps.delta.toFixed(1)} nm)`,
+            body: `λ_max shifted from ${ps.initialWl.toFixed(0)} nm to ${ps.shiftedWl.toFixed(0)} nm (${dir} shift)${ps.uvIntermediateDetected ? ', accompanied by persistent/emerging 250–300 nm aromatic intermediate absorbance' : ''}. Indicates stepwise N-dealkylation or intermediate accumulation.`
+          });
+        }
+      }
+
+      if (scav.negativeArtifacts.length > 0) {
+        const names = scav.negativeArtifacts.map(a => `${a.agent} (${a.inhibitionPct.toFixed(1)}%)`).join(', ');
+        alerts.push({
+          level: 'amber',
+          title: 'Scavenger Enhancement Artifact Detected (Negative Inhibition)',
+          body: `${names} accelerated apparent degradation rather than quenching it—a known artifact with p-BQ or EDTA. Verify with dark dye+scavenger controls and confirm ROS via EPR spin-trapping.`
+        });
+      }
+
+      const stack = document.getElementById('scientificAlertsStack');
+      stack.innerHTML = alerts.map(a => {
+        const cls = a.level === 'crimson'
+          ? 'border-red-300 bg-red-50/90 text-red-950'
+          : 'border-amber-300 bg-amber-50/90 text-amber-950';
+        const iconCls = a.level === 'crimson' ? 'text-red-700' : 'text-amber-700';
+        return `
+          <div class="rounded-lg border px-4 py-2.5 flex items-start gap-2.5 text-xs leading-relaxed ${cls}">
+            <span class="font-mono font-bold mt-0.5 ${iconCls}">&#9888;</span>
+            <div><strong class="font-semibold">${escapeHtml(a.title)}:</strong> ${escapeHtml(a.body)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function getReferenceSeriesInfo() {
+      const ref = state.series.find(s => s.visible && s.role === 'reference' && computed[s.id] && !computed[s.id].empty);
+      return ref ? { series: ref, comp: computed[ref.id] } : null;
+    }
+
+    function renderKpiCards() {
+      const active = getActiveSeries();
+      const comp = active ? computed[active.id] : null;
+      const refInfo = getReferenceSeriesInfo();
+      document.getElementById('kpiEnhanceBadge').classList.add('hidden');
+      document.getElementById('kpiRemovalLabel').textContent = (state.global.tocPct !== null || state.global.codPct !== null)
+        ? 'Decolor. / TOC' : 'Decolorization';
+
+      if (!comp || comp.empty) {
+        ['kpiLambda', 'kpiRemoval', 'kpiK1NL', 'kpiBestModel', 'kpiKbet', 'kpiEeo'].forEach(id => {
+          document.getElementById(id).textContent = '—';
+        });
+        return;
+      }
+
+      document.getElementById('kpiLambda').textContent = `${comp.targetLambda.toFixed(0)} nm`;
+      document.getElementById('kpiDarkAds').innerHTML = comp.hasDarkPhase ? `&theta;<sub>ads</sub> = ${comp.darkAdsPct.toFixed(1)}%` : 'No dark phase';
+      document.getElementById('kpiRemoval').textContent = `${comp.overallRemPct.toFixed(1)}%`;
+      document.getElementById('kpiPhotoRemoval').textContent = state.global.tocPct !== null
+        ? `TOC: ${state.global.tocPct.toFixed(1)}%` : `Photo: ${comp.photoRemPct.toFixed(1)}%`;
+      document.getElementById('kpiK1NL').textContent = `${comp.pfoNL.k.toFixed(4)} ± ${comp.pfoNL.ci95.toFixed(4)}`;
+      document.getElementById('kpiLinBias').textContent = `Lin Bias: ${comp.pfoLin.biasPct >= 0 ? '+' : ''}${comp.pfoLin.biasPct.toFixed(1)}%`;
+      document.getElementById('kpiBestModel').textContent = comp.bestModel;
+      document.getElementById('kpiBestRmse').textContent = `RMSE = ${comp.bestRmse.toFixed(4)}`;
+      document.getElementById('kpiKbet').textContent = comp.kBet !== null ? `${comp.kBet.toExponential(2)} min⁻¹m⁻²` : 'N/A';
+      document.getElementById('kpiKm').textContent = comp.kPerMass !== null ? `k/m: ${comp.kPerMass.toFixed(3)} min⁻¹g⁻¹` : 'k/m: N/A';
+      document.getElementById('kpiEeo').textContent = comp.eeo !== null ? comp.eeo.toFixed(1) : 'N/A';
+
+      const eeoBadge = document.getElementById('kpiEeoBadge');
+      if (comp.eeo === null) {
+        eeoBadge.textContent = 'N/A';
+        eeoBadge.className = 'text-[9.5px] font-mono font-semibold px-1.5 rounded bg-gray-100 text-gray-600 border border-gray-200';
+      } else if (comp.eeoInvalid) {
+        eeoBadge.textContent = 'Caution';
+        eeoBadge.className = 'text-[9.5px] font-mono font-semibold px-1.5 rounded bg-red-50 text-red-700 border border-red-200';
+      } else {
+        eeoBadge.textContent = 'Valid';
+        eeoBadge.className = 'text-[9.5px] font-mono font-semibold px-1.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200';
+      }
+      document.getElementById('kpiEeoSub').textContent = state.global.powerType === 'Wall-Plug Power' ? 'Wall-Plug basis' : 'Lamp-Only basis';
+
+      if (refInfo && refInfo.series.id !== active.id && refInfo.comp.pfoNL.k > 1e-6 && comp.pfoNL.k > 1e-6) {
+        const factor = comp.pfoNL.k / refInfo.comp.pfoNL.k;
+        const b = document.getElementById('kpiEnhanceBadge');
+        b.textContent = `${factor.toFixed(1)}×`;
+        b.classList.remove('hidden');
+      }
+    }
+
+    function renderComparativeTable() {
+      const tbody = document.getElementById('comparativeTableBody');
+      const headline = document.getElementById('enhancementHeadline');
+      const visible = state.series.filter(s => s.visible);
+      const refInfo = getReferenceSeriesInfo();
+
+      if (visible.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="11" class="py-5 text-center text-gray-400 font-sans">No visible catalyst series.</td></tr>`;
+        return;
+      }
+
+      let bestFactor = null, bestName = '';
+      if (refInfo && refInfo.comp.pfoNL.k > 1e-6) {
+        visible.forEach(s => {
+          const c = computed[s.id];
+          if (s.id !== refInfo.series.id && s.role !== 'photolysis' && c && !c.empty) {
+            const f = c.pfoNL.k / refInfo.comp.pfoNL.k;
+            if (bestFactor === null || f > bestFactor) { bestFactor = f; bestName = s.name; }
+          }
+        });
+      }
+      headline.innerHTML = (bestFactor !== null && refInfo)
+        ? `Top performer <strong class="text-ink-900">${escapeHtml(bestName)}</strong> achieves <strong class="text-emerald-800">${bestFactor.toFixed(2)}&times; higher k<sub>1,NL</sub></strong> than reference <strong class="text-ink-900">${escapeHtml(refInfo.series.name)}</strong>.`
+        : 'Comparing Nonlinear PFO, Linearized PFO, Pseudo-Zero-Order, and Pseudo-Second-Order on the same Cₜ/C₀ observations; time is relative to the first included light-phase point.';
+
+      tbody.innerHTML = visible.map((s, idx) => {
+        const c = computed[s.id];
+        const col = getEffectiveSeriesColor(s, idx);
+        if (!c || c.empty) {
+          return `<tr><td class="py-2 px-3 font-sans font-semibold">${escapeHtml(s.name)}</td><td colspan="10" class="py-2 px-3 text-gray-400 font-sans">No spectra loaded</td></tr>`;
+        }
+        let enh = '—';
+        if (refInfo) {
+          if (s.id === refInfo.series.id) enh = '1.0× (Ref)';
+          else if (refInfo.comp.pfoNL.k > 1e-6 && c.pfoNL.k > 1e-6) enh = `${(c.pfoNL.k / refInfo.comp.pfoNL.k).toFixed(2)}×`;
+        }
+        const eeoCell = c.eeo !== null
+          ? `<span class="${c.eeoInvalid ? 'text-red-700 font-bold' : 'text-ink-900 font-semibold'}" title="${c.eeoInvalid ? 'Non-first-order regime: use E_EM instead' : 'Valid first-order regime'}">${c.eeo.toFixed(1)}${c.eeoInvalid ? ' ⚠' : ''}</span>`
+          : 'N/A';
+
+        return `
+          <tr onclick="selectActiveSeries('${s.id}')" class="cursor-pointer transition ${s.id === state.activeSeriesId ? 'bg-gray-50/90' : 'hover:bg-gray-50'}">
+            <td class="py-2 px-3 font-sans font-semibold text-ink-900">
+              <div class="flex items-center gap-2"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${col}"></span><span>${escapeHtml(s.name)}</span></div>
+            </td>
+            <td class="py-2 px-2 text-right text-gray-700">${c.hasDarkPhase ? c.darkAdsPct.toFixed(1) + '%' : '—'}</td>
+            <td class="py-2 px-2 text-right font-semibold text-ink-900">${c.photoRemPct.toFixed(1)}%</td>
+            <td class="py-2 px-2 text-right font-semibold text-ink-900">${c.pfoNL.k.toFixed(4)} ± ${c.pfoNL.ci95.toFixed(4)}</td>
+            <td class="py-2 px-2 text-right text-gray-600">${c.pfoLin.k1.toFixed(4)} (${c.pfoLin.biasPct >= 0 ? '+' : ''}${c.pfoLin.biasPct.toFixed(1)}%)</td>
+            <td class="py-2 px-2 text-right text-gray-700">${c.pzo.k0MgL.toFixed(4)}</td>
+            <td class="py-2 px-2 text-right text-gray-700">${c.pso.k2Norm.toFixed(4)}</td>
+            <td class="py-2 px-2 text-center">
+              <span class="text-[10px] font-sans font-semibold px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">${c.bestModel} (${c.bestRmse.toFixed(3)})</span>
+            </td>
+            <td class="py-2 px-2 text-right text-gray-700">${c.kBet !== null ? c.kBet.toExponential(2) : 'N/A'}</td>
+            <td class="py-2 px-2 text-right">${eeoCell}</td>
+            <td class="py-2 px-3 text-right font-semibold text-emerald-800">${enh}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // SCAVENGER & RECYCLABILITY UI
+    // =========================================================================
+    function renderScavengerTable() {
+      const { mode, rows, orderStr } = computeScavengerSummary();
+      document.getElementById('rosRankingDisplay').textContent = orderStr || '—';
+      document.getElementById('scavengerTableBody').innerHTML = rows.map(r => {
+        const valField = mode === 'rate' ? 'k1' : 'degPct';
+        const sdField = mode === 'rate' ? 'k1Sd' : 'degSd';
+        const stepVal = mode === 'rate' ? '0.0005' : '0.5';
+        const inhibCls = r.isControl ? 'text-gray-400' : (r.isNegativeArtifact ? 'text-red-700 font-bold' : 'text-emerald-800 font-semibold');
+        return `
+          <tr class="hover:bg-gray-50">
+            <td class="py-1 px-1.5"><input type="text" value="${escapeHtml(r.agent)}" onchange="updateScavengerField('${r.id}', 'agent', this.value)" class="w-full text-[11px] font-semibold text-ink-900 bg-transparent focus:outline-none focus:bg-white rounded px-0.5" /></td>
+            <td class="py-1 px-1"><input type="text" value="${escapeHtml(r.species)}" onchange="updateScavengerField('${r.id}', 'species', this.value)" class="w-10 text-[11px] font-mono text-gray-600 bg-transparent focus:outline-none focus:bg-white rounded px-0.5" /></td>
+            <td class="py-1 px-1"><input type="number" step="${stepVal}" min="0" value="${r[valField]}" onchange="updateScavengerField('${r.id}', '${valField}', parseFloat(this.value))" class="w-14 px-1 py-0.5 font-mono text-[10.5px] border border-gray-200 rounded bg-white" /></td>
+            <td class="py-1 px-1"><input type="number" step="${stepVal}" min="0" value="${r[sdField] ?? 0}" onchange="updateScavengerField('${r.id}', '${sdField}', parseFloat(this.value))" class="w-12 px-1 py-0.5 font-mono text-[10.5px] border border-gray-200 rounded bg-white" /></td>
+            <td class="py-1 px-1.5 text-right font-mono ${inhibCls}">${r.isControl ? 'Ref' : (r.inhibitionPct >= 0 ? '+' : '') + r.inhibitionPct.toFixed(1) + '%'}</td>
+            <td class="py-1 px-1 text-center">${r.isControl ? '' : `<button onclick="deleteScavenger('${r.id}')" class="text-gray-400 hover:text-red-600 font-bold cursor-pointer">&times;</button>`}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function updateScavengerField(id, field, val) {
+      const row = state.scavengers.find(s => s.id === id);
+      if (!row) return;
+      if (['k1', 'k1Sd', 'degPct', 'degSd'].includes(field) && !Number.isFinite(val)) return;
+      row[field] = val;
+      renderScavengerTable();
+      recomputeAndRender();
+    }
+
+    function addCustomScavenger() {
+      state.scavengers.push({
+        id: uid('scv'), agent: 'KI', species: 'h⁺/•OH', k1: 0.015, k1Sd: 0.001, degPct: 75, degSd: 1.5, isControl: false
+      });
+      renderScavengerTable();
+      recomputeAndRender();
+    }
+
+    function deleteScavenger(id) {
+      state.scavengers = state.scavengers.filter(s => s.id !== id);
+      renderScavengerTable();
+      recomputeAndRender();
+    }
+
+    function renderRecyclabilityTable() {
+      const first = Math.max(0.1, state.recyclability[0]?.degPct || 100);
+      const last = state.recyclability[state.recyclability.length - 1]?.degPct || 0;
+      document.getElementById('cycleRetentionBadge').textContent = `Run 5 Retention: ${((last / first) * 100).toFixed(1)}%`;
+      document.getElementById('recyclabilityTableBody').innerHTML = state.recyclability.map((r, i) => `
+        <tr class="hover:bg-gray-50">
+          <td class="py-1.5 px-2.5 font-sans font-semibold text-ink-900">${escapeHtml(r.cycle)}</td>
+          <td class="py-1 px-2"><input type="number" step="0.1" min="0" max="100" value="${r.degPct}" onchange="updateRecyclability(${i}, 'degPct', parseFloat(this.value))" class="w-16 px-1.5 py-0.5 text-[11px] border border-gray-200 rounded bg-white" /></td>
+          <td class="py-1 px-2"><input type="number" step="0.1" min="0" max="30" value="${r.sdPct ?? 0}" onchange="updateRecyclability(${i}, 'sdPct', parseFloat(this.value))" class="w-12 px-1.5 py-0.5 text-[11px] border border-gray-200 rounded bg-white" /></td>
+          <td class="py-1.5 px-2.5 text-right text-gray-700">${((r.degPct / first) * 100).toFixed(1)}%</td>
+        </tr>
+      `).join('');
+    }
+
+    function updateRecyclability(idx, field, val) {
+      if (!Number.isFinite(val)) return;
+      state.recyclability[idx][field] = Math.max(0, Math.min(100, val));
+      renderRecyclabilityTable();
+      recomputeAndRender();
+    }
+
+    // =========================================================================
+    // SYNCHRONIZED 4-PANEL PUBLICATION-GRADE VECTOR SVG (1120 x 840)
+    // =========================================================================
+    function getEffectiveSeriesColor(seriesObj, idx) {
+      if (state.style.palette === 'classic') return seriesObj.color;
+      return PALETTES[state.style.palette].series[idx % PALETTES[state.style.palette].series.length];
+    }
+
+    function niceTicks(minVal, maxVal, targetCount = 5) {
+      if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) return { ticks: [0, 1], min: 0, max: 1 };
+      if (maxVal <= minVal) maxVal = minVal + 1;
+      const rawStep = (maxVal - minVal) / Math.max(1, targetCount - 1);
+      const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+      const norm = rawStep / mag;
+      const step = (norm <= 1.2 ? 1 : norm <= 2.5 ? 2 : norm <= 5.5 ? 5 : 10) * mag;
+      const start = Math.floor(minVal / step) * step;
+      const end = Math.ceil(maxVal / step) * step;
+      const ticks = [];
+      for (let v = start; v <= end + step * 0.001; v += step) ticks.push(Number(v.toFixed(6)));
+      return { ticks, min: ticks[0], max: ticks[ticks.length - 1] };
+    }
+
+    function interpRgb(c1, c2, t) {
+      return `rgb(${Math.round(c1[0] + (c2[0] - c1[0]) * t)},${Math.round(c1[1] + (c2[1] - c1[1]) * t)},${Math.round(c1[2] + (c2[2] - c1[2]) * t)})`;
+    }
+
+    function drawMarkerSvg(shapeIdx, cx, cy, color, r = 3.6) {
+      const s = shapeIdx % 4;
+      if (s === 0) return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r}" fill="${color}" stroke="#ffffff" stroke-width="0.9" />`;
+      if (s === 1) return `<rect x="${(cx - r).toFixed(1)}" y="${(cy - r).toFixed(1)}" width="${(r * 2).toFixed(1)}" height="${(r * 2).toFixed(1)}" fill="${color}" stroke="#ffffff" stroke-width="0.9" />`;
+      if (s === 2) {
+        const h = r * 1.25;
+        return `<polygon points="${cx.toFixed(1)},${(cy - h).toFixed(1)} ${(cx - h).toFixed(1)},${(cy + h * 0.8).toFixed(1)} ${(cx + h).toFixed(1)},${(cy + h * 0.8).toFixed(1)}" fill="${color}" stroke="#ffffff" stroke-width="0.9" />`;
+      }
+      const d = r * 1.25;
+      return `<polygon points="${cx.toFixed(1)},${(cy - d).toFixed(1)} ${(cx + d).toFixed(1)},${cy.toFixed(1)} ${cx.toFixed(1)},${(cy + d).toFixed(1)} ${(cx - d).toFixed(1)},${cy.toFixed(1)}" fill="${color}" stroke="#ffffff" stroke-width="0.9" />`;
+    }
+
+    function drawInwardTicks(p, xTicks, mapX, yTicks, mapY) {
+      let s = '';
+      xTicks.forEach(t => {
+        const xx = mapX(t);
+        if (xx >= p.x - 0.5 && xx <= p.x + p.w + 0.5) {
+          s += `<line x1="${xx.toFixed(1)}" y1="${p.y + p.h}" x2="${xx.toFixed(1)}" y2="${p.y + p.h - 5}" stroke="#111827" stroke-width="1" />`;
+          s += `<line x1="${xx.toFixed(1)}" y1="${p.y}" x2="${xx.toFixed(1)}" y2="${p.y + 5}" stroke="#111827" stroke-width="1" />`;
+        }
+      });
+      yTicks.forEach(t => {
+        const yy = mapY(t);
+        if (yy >= p.y - 0.5 && yy <= p.y + p.h + 0.5) {
+          s += `<line x1="${p.x}" y1="${yy.toFixed(1)}" x2="${p.x + 5}" y2="${yy.toFixed(1)}" stroke="#111827" stroke-width="1" />`;
+          s += `<line x1="${p.x + p.w}" y1="${yy.toFixed(1)}" x2="${p.x + p.w - 5}" y2="${yy.toFixed(1)}" stroke="#111827" stroke-width="1" />`;
+        }
+      });
+      return s;
+    }
+
+    function renderPublicationSvg() {
+      const svg = document.getElementById('publicationSvg');
+      const pal = PALETTES[state.style.palette];
+      const fontMain = state.style.font === 'serif' ? 'Georgia, "Times New Roman", serif' : 'Inter, Helvetica, Arial, sans-serif';
+      const showGrid = state.style.showGrid;
+      const customTitle = state.style.title.trim();
+      const yOff = customTitle ? 18 : 0;
+
+      const panels = [
+        { x: 86,  y: 54 + yOff,  w: 440, h: 296 }, // (a) UV-Vis Spectral Decay
+        { x: 628, y: 54 + yOff,  w: 440, h: 296 }, // (b) Multi-Catalyst Ct/C0 + Nonlinear PFO
+        { x: 86,  y: 454 + yOff, w: 440, h: 296 }, // (c) Kinetic Linearization
+        { x: 628, y: 454 + yOff, w: 440, h: 296 }, // (d) Scavenger / Recyclability
+      ];
+
+      let out = `<rect x="0" y="0" width="1120" height="840" fill="#ffffff" />`;
+      out += `<defs><marker id="decayArrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="${pal.accent}" /></marker></defs>`;
+      out += `<style>
+        .main-title { font-family: ${fontMain}; font-size: 16px; font-weight: 700; fill: #111827; }
+        .ax-title   { font-family: ${fontMain}; font-size: 13px; font-weight: 700; fill: #111827; }
+        .ax-label   { font-family: ${fontMain}; font-size: 12.5px; font-weight: 700; fill: #111827; }
+        .tick-txt   { font-family: ${fontMain}; font-size: 11px; fill: #1f2937; }
+        .panel-tag  { font-family: ${fontMain}; font-size: 15px; font-weight: 700; fill: #111827; }
+        .leg-txt    { font-family: ${fontMain}; font-size: 10.2px; fill: #111827; }
+        .annot-txt  { font-family: ${fontMain}; font-size: 10.2px; fill: #111827; }
+      </style>`;
+
+      if (customTitle) out += `<text x="560" y="28" text-anchor="middle" class="main-title">${escapeHtml(customTitle)}</text>`;
+
+      const activeSer = getActiveSeries();
+      const activeComp = activeSer ? computed[activeSer.id] : null;
+      const visibleSeries = state.series.filter(s => s.visible && computed[s.id] && !computed[s.id].empty);
+
+      // ---------------------------------------------------------------------
+      // PANEL (a): UV-Vis Spectral Decay + UV Intermediate Shading + Peak Shift
+      // ---------------------------------------------------------------------
+      {
+        const p = panels[0];
+        const rawSpecs = activeComp && !activeComp.empty
+          ? activeComp.processedAll.filter(sp => sp.included && sp.corrected.length >= 2) : [];
+
+        if (rawSpecs.length === 0) {
+          out += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#f9fafb" stroke="#111827" stroke-width="1.25" />`;
+          out += `<text x="${p.x + p.w / 2}" y="${p.y + p.h / 2}" text-anchor="middle" class="annot-txt" fill="#6b7280">No full UV-Vis spectra in active series</text>`;
+        } else {
+          const allPts = rawSpecs.flatMap(sp => sp.corrected);
+          const xAxis = niceTicks(Math.min(...allPts.map(pt => pt.wl)), Math.max(...allPts.map(pt => pt.wl)), 6);
+          const yAxis = niceTicks(0, Math.max(...allPts.map(pt => pt.abs), 0.1) * 1.12, 5);
+          const mapX = wl => p.x + ((wl - xAxis.min) / (xAxis.max - xAxis.min)) * p.w;
+          const mapY = a => p.y + p.h - ((a - yAxis.min) / (yAxis.max - yAxis.min)) * p.h;
+
+          // Shade UV intermediate zone (250-300 nm) if inside range
+          const uvStart = Math.max(xAxis.min, 250), uvEnd = Math.min(xAxis.max, 300);
+          if (uvEnd > uvStart) {
+            const x1 = mapX(uvStart), x2 = mapX(uvEnd);
+            out += `<rect x="${x1.toFixed(1)}" y="${p.y}" width="${(x2 - x1).toFixed(1)}" height="${p.h}" fill="#fef3c7" opacity="0.45" />`;
+            out += `<text x="${((x1 + x2) / 2).toFixed(1)}" y="${p.y + 14}" text-anchor="middle" class="annot-txt" fill="#92400e" font-size="9">UV Interm.</text>`;
+          }
+
+          if (showGrid) {
+            yAxis.ticks.forEach(t => {
+              out += `<line x1="${p.x}" y1="${mapY(t).toFixed(1)}" x2="${p.x + p.w}" y2="${mapY(t).toFixed(1)}" stroke="#f3f4f6" stroke-width="1" />`;
+            });
+          }
+
+          const n = rawSpecs.length;
+          rawSpecs.forEach((sp, i) => {
+            const col = interpRgb(pal.specStart, pal.specEnd, n > 1 ? i / (n - 1) : 0);
+            const dash = (sp.phase === 'dark' || sp.timeMin < 0) ? '4,3' : '';
+            const dStr = sp.corrected.map((pt, j) => `${j === 0 ? 'M' : 'L'}${mapX(pt.wl).toFixed(1)},${mapY(pt.abs).toFixed(1)}`).join(' ');
+            out += `<path d="${dStr}" fill="none" stroke="${col}" stroke-width="${i === 0 ? 1.85 : 1.4}" ${dash ? `stroke-dasharray="${dash}"` : ''} />`;
+          });
+
+          const lx = mapX(activeComp.targetLambda);
+          if (lx >= p.x && lx <= p.x + p.w) {
+            out += `<line x1="${lx.toFixed(1)}" y1="${p.y}" x2="${lx.toFixed(1)}" y2="${p.y + p.h}" stroke="${pal.accent}" stroke-width="1.15" stroke-dasharray="4,3" />`;
+            const yTop = mapY(interpolateAbs(rawSpecs[0].corrected, activeComp.targetLambda)) + 12;
+            const yBot = mapY(interpolateAbs(rawSpecs[n - 1].corrected, activeComp.targetLambda)) - 10;
+            if (yBot - yTop > 26) {
+              const ax = lx + (lx > p.x + p.w * 0.72 ? -14 : 14);
+              out += `<line x1="${ax.toFixed(1)}" y1="${yTop.toFixed(1)}" x2="${ax.toFixed(1)}" y2="${yBot.toFixed(1)}" stroke="${pal.accent}" stroke-width="1.4" marker-end="url(#decayArrow)" />`;
+            }
+            const anchor = lx > p.x + p.w * 0.62 ? 'end' : 'start';
+            const offX = anchor === 'end' ? -6 : 6;
+            out += `<text x="${(lx + offX).toFixed(1)}" y="${p.y + 18}" text-anchor="${anchor}" class="annot-txt" fill="${pal.accent}" font-weight="700">λmax = ${activeComp.targetLambda.toFixed(0)} nm</text>`;
+            if (activeComp.peakShift.hasWarning) {
+              out += `<text x="${(lx + offX).toFixed(1)}" y="${p.y + 32}" text-anchor="${anchor}" class="annot-txt" fill="#b45309" font-weight="700">Δλ = ${activeComp.peakShift.delta > 0 ? '+' : ''}${activeComp.peakShift.delta.toFixed(1)} nm</text>`;
+            }
+          }
+
+          // Compact legend
+          const step = n > 5 ? Math.ceil(n / 5) : 1;
+          const legItems = [];
+          for (let i = 0; i < n; i += step) legItems.push({ sp: rawSpecs[i], idx: i });
+          if (legItems[legItems.length - 1]?.idx !== n - 1) legItems.push({ sp: rawSpecs[n - 1], idx: n - 1 });
+          const legX = p.x + p.w - 96;
+          out += `<rect x="${legX}" y="${p.y + 8}" width="88" height="${legItems.length * 13 + 8}" rx="3" fill="rgba(255,255,255,0.9)" stroke="#e5e7eb" stroke-width="0.9" />`;
+          legItems.forEach((it, r) => {
+            const col = interpRgb(pal.specStart, pal.specEnd, n > 1 ? it.idx / (n - 1) : 0);
+            const ly = p.y + 20 + r * 13;
+            out += `<line x1="${legX + 6}" y1="${ly - 3.5}" x2="${legX + 20}" y2="${ly - 3.5}" stroke="${col}" stroke-width="1.8" />`;
+            out += `<text x="${legX + 24}" y="${ly}" class="leg-txt">${escapeHtml(it.sp.timeMin < 0 ? `Dark` : `${it.sp.timeMin} min`)}</text>`;
+          });
+
+          out += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="none" stroke="#111827" stroke-width="1.25" />`;
+          out += drawInwardTicks(p, xAxis.ticks, mapX, yAxis.ticks, mapY);
+          yAxis.ticks.forEach(t => { out += `<text x="${p.x - 8}" y="${(mapY(t) + 3.5).toFixed(1)}" text-anchor="end" class="tick-txt">${t.toFixed(1)}</text>`; });
+          xAxis.ticks.forEach(t => { out += `<text x="${mapX(t).toFixed(1)}" y="${p.y + p.h + 17}" text-anchor="middle" class="tick-txt">${t.toFixed(0)}</text>`; });
+        }
+        out += `<text x="${p.x - 54}" y="${p.y - 12}" class="panel-tag">(a)</text>`;
+        const aTitle = activeSer ? `${activeSer.name} — UV-Vis Decay` : 'UV-Vis Spectral Decay';
+        out += `<text x="${p.x + p.w / 2}" y="${p.y - 12}" text-anchor="middle" class="ax-title">${escapeHtml(aTitle.length > 42 ? aTitle.slice(0, 40) + '…' : aTitle)}</text>`;
+        out += `<text x="${p.x + p.w / 2}" y="${p.y + p.h + 40}" text-anchor="middle" class="ax-label">Wavelength (nm)</text>`;
+        out += `<text x="${p.x - 52}" y="${p.y + p.h / 2}" text-anchor="middle" transform="rotate(-90 ${p.x - 52} ${p.y + p.h / 2})" class="ax-label">Absorbance (a.u.)</text>`;
+      }
+
+      // ---------------------------------------------------------------------
+      // PANEL (b): Multi-Catalyst Ct/C0 + Dark Phase + Nonlinear PFO Overlay
+      // ---------------------------------------------------------------------
+      {
+        const p = panels[1];
+        if (visibleSeries.length === 0) {
+          out += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#f9fafb" stroke="#111827" stroke-width="1.25" />`;
+        } else {
+          const allT = visibleSeries.flatMap(s => computed[s.id].fullCurve.map(pt => pt.timeMin));
+          const xAxis = niceTicks(Math.min(0, ...allT), Math.max(10, ...allT), 6);
+          const yTicks = [0, 0.2, 0.4, 0.6, 0.8, 1.0];
+          const mapX = t => p.x + ((t - xAxis.min) / (xAxis.max - xAxis.min)) * p.w;
+          const mapY = r => p.y + p.h - (Math.max(0, Math.min(1.08, r)) / 1.08) * p.h;
+
+          // Dark adsorption shading
+          if (xAxis.min < 0) {
+            const x0 = mapX(0);
+            out += `<rect x="${p.x}" y="${p.y}" width="${(x0 - p.x).toFixed(1)}" height="${p.h}" fill="#f3f4f6" />`;
+            out += `<line x1="${x0.toFixed(1)}" y1="${p.y}" x2="${x0.toFixed(1)}" y2="${p.y + p.h}" stroke="#4b5563" stroke-width="1.2" stroke-dasharray="4,3" />`;
+            out += `<text x="${((p.x + x0) / 2).toFixed(1)}" y="${p.y + 15}" text-anchor="middle" class="annot-txt" fill="#4b5563" font-weight="700">Dark</text>`;
+            out += `<text x="${(x0 + 6).toFixed(1)}" y="${p.y + 15}" class="annot-txt" fill="#111827" font-weight="700">Light ON →</text>`;
+          }
+
+          if (showGrid) {
+            yTicks.forEach(t => { out += `<line x1="${p.x}" y1="${mapY(t).toFixed(1)}" x2="${p.x + p.w}" y2="${mapY(t).toFixed(1)}" stroke="#f3f4f6" stroke-width="1" />`; });
+          }
+
+          visibleSeries.forEach((s, idx) => {
+            const c = computed[s.id];
+            const col = getEffectiveSeriesColor(s, idx);
+
+            // Smooth Nonlinear PFO exponential fit curve anchored at first included light-phase point
+            if (c.kineticPts.length >= 2 && c.pfoNL.k > 1e-5) {
+              const r0 = c.a0 / c.aInit;
+              const tStart = c.kineticPts[0].timeMin;
+              const maxLightT = c.kineticPts[c.kineticPts.length - 1].timeMin;
+              const spanT = maxLightT - tStart;
+              if (spanT > 0) {
+                const fitPts = [];
+                for (let k = 0; k <= 36; k++) {
+                  const tt = tStart + (k / 36) * spanT;
+                  const yy = r0 * Math.exp(-c.pfoNL.k * (tt - tStart));
+                  fitPts.push(`${k === 0 ? 'M' : 'L'}${mapX(tt).toFixed(1)},${mapY(yy).toFixed(1)}`);
+                }
+                out += `<path d="${fitPts.join(' ')}" fill="none" stroke="${col}" stroke-width="1.8" opacity="0.85" />`;
+              }
+            }
+
+            // Connect dark phase with dashed segment
+            const darkSeg = c.fullCurve.filter(pt => pt.timeMin <= 0);
+            if (darkSeg.length >= 2) {
+              const dDark = darkSeg.map((pt, j) => `${j === 0 ? 'M' : 'L'}${mapX(pt.timeMin).toFixed(1)},${mapY(pt.ratioInit).toFixed(1)}`).join(' ');
+              out += `<path d="${dDark}" fill="none" stroke="${col}" stroke-width="1.4" stroke-dasharray="3,2" />`;
+            }
+
+            // Data markers + ±SD error bars
+            c.fullCurve.forEach(pt => {
+              const cx = mapX(pt.timeMin), cy = mapY(pt.ratioInit);
+              if (pt.sdRatio > 0) {
+                const yHi = mapY(pt.ratioInit + pt.sdRatio), yLo = mapY(pt.ratioInit - pt.sdRatio);
+                out += `<line x1="${cx.toFixed(1)}" y1="${yHi.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${yLo.toFixed(1)}" stroke="${col}" stroke-width="1" />`;
+                out += `<line x1="${(cx - 2.5).toFixed(1)}" y1="${yHi.toFixed(1)}" x2="${(cx + 2.5).toFixed(1)}" y2="${yHi.toFixed(1)}" stroke="${col}" stroke-width="1" />`;
+                out += `<line x1="${(cx - 2.5).toFixed(1)}" y1="${yLo.toFixed(1)}" x2="${(cx + 2.5).toFixed(1)}" y2="${yLo.toFixed(1)}" stroke="${col}" stroke-width="1" />`;
+              }
+              out += drawMarkerSvg(idx, cx, cy, col, 3.5);
+            });
+          });
+
+          // Legend (bottom-left inside Panel b)
+          const legH = visibleSeries.length * 14 + 10;
+          const legY = p.y + p.h - legH - 8;
+          out += `<rect x="${p.x + 10}" y="${legY}" width="176" height="${legH}" rx="3" fill="rgba(255,255,255,0.92)" stroke="#e5e7eb" stroke-width="0.9" />`;
+          visibleSeries.forEach((s, idx) => {
+            const col = getEffectiveSeriesColor(s, idx);
+            const ly = legY + 14 + idx * 14;
+            out += `<line x1="${p.x + 16}" y1="${ly - 3.5}" x2="${p.x + 32}" y2="${ly - 3.5}" stroke="${col}" stroke-width="1.8" />`;
+            out += drawMarkerSvg(idx, p.x + 24, ly - 3.5, col, 2.8);
+            const lbl = s.name.length > 24 ? s.name.slice(0, 22) + '…' : s.name;
+            out += `<text x="${p.x + 38}" y="${ly}" class="leg-txt">${escapeHtml(lbl)}</text>`;
+          });
+
+          out += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="none" stroke="#111827" stroke-width="1.25" />`;
+          out += drawInwardTicks(p, xAxis.ticks, mapX, yTicks, mapY);
+          yTicks.forEach(t => { out += `<text x="${p.x - 8}" y="${(mapY(t) + 3.5).toFixed(1)}" text-anchor="end" class="tick-txt">${t.toFixed(1)}</text>`; });
+          xAxis.ticks.forEach(t => { out += `<text x="${mapX(t).toFixed(1)}" y="${p.y + p.h + 17}" text-anchor="middle" class="tick-txt">${t.toFixed(0)}</text>`; });
+        }
+        out += `<text x="${p.x - 54}" y="${p.y - 12}" class="panel-tag">(b)</text>`;
+        out += `<text x="${p.x + p.w / 2}" y="${p.y - 12}" text-anchor="middle" class="ax-title">${escapeHtml(state.global.pollutantName)} Decay &amp; Nonlinear PFO Fit</text>`;
+        out += `<text x="${p.x + p.w / 2}" y="${p.y + p.h + 40}" text-anchor="middle" class="ax-label">Irradiation Time (min)</text>`;
+        out += `<text x="${p.x - 50}" y="${p.y + p.h / 2}" text-anchor="middle" transform="rotate(-90 ${p.x - 50} ${p.y + p.h / 2})" class="ax-label">Normalized Conc. (Ct / Cinit)</text>`;
+      }
+
+      // ---------------------------------------------------------------------
+      // PANEL (c): Kinetic Linearization (PFO / PZO / PSO)
+      // ---------------------------------------------------------------------
+      {
+        const p = panels[2];
+        const modeC = state.style.panelCMode;
+        const yLabelC = modeC === 'pfo' ? 'ln(C0 / Ct)' : (modeC === 'pzo' ? 'Ct / C0 (Light Phase)' : '1/(Ct/C0) − 1');
+        const titleC = modeC === 'pfo' ? 'Pseudo-First-Order Linearization' : (modeC === 'pzo' ? 'Pseudo-Zero-Order Fit' : 'Pseudo-Second-Order Fit');
+
+        const validSeries = visibleSeries.filter(s => computed[s.id].kineticPts.length >= 2);
+        if (validSeries.length === 0) {
+          out += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="#f9fafb" stroke="#111827" stroke-width="1.25" />`;
+        } else {
+          const allTau = validSeries.flatMap(s => computed[s.id].kineticPts.map(d => d.tau));
+          const allY = validSeries.flatMap(s => computed[s.id].kineticPts.map(d =>
+            modeC === 'pfo' ? d.lnC0Ct : (modeC === 'pzo' ? d.rel : d.invNormDiff)
+          ));
+          const xAxis = niceTicks(0, Math.max(10, ...allTau), 6);
+          const yAxis = niceTicks(0, Math.max(0.2, ...allY) * 1.12, 5);
+          const mapX = t => p.x + ((t - xAxis.min) / (xAxis.max - xAxis.min)) * p.w;
+          const mapY = y => p.y + p.h - ((y - yAxis.min) / (yAxis.max - yAxis.min)) * p.h;
+
+          if (showGrid) {
+            yAxis.ticks.forEach(t => { out += `<line x1="${p.x}" y1="${mapY(t).toFixed(1)}" x2="${p.x + p.w}" y2="${mapY(t).toFixed(1)}" stroke="#f3f4f6" stroke-width="1" />`; });
+          }
+
+          validSeries.forEach((s, idx) => {
+            const c = computed[s.id];
+            const col = getEffectiveSeriesColor(s, idx);
+            const tMax = c.kineticPts[c.kineticPts.length - 1].tau;
+
+            // Plot regression line
+            let y0, yEnd;
+            if (modeC === 'pfo') { y0 = c.pfoLin.intercept; yEnd = c.pfoLin.k1 * tMax + c.pfoLin.intercept; }
+            else if (modeC === 'pzo') { y0 = c.pzo.intercept; yEnd = c.pzo.slope * tMax + c.pzo.intercept; }
+            else { y0 = c.pso.intercept; yEnd = c.pso.k2Norm * tMax + c.pso.intercept; }
+
+            out += `<line x1="${mapX(0).toFixed(1)}" y1="${mapY(Math.max(yAxis.min, Math.min(yAxis.max, y0))).toFixed(1)}" x2="${mapX(tMax).toFixed(1)}" y2="${mapY(Math.max(yAxis.min, Math.min(yAxis.max, yEnd))).toFixed(1)}" stroke="${col}" stroke-width="1.65" stroke-dasharray="5,3" />`;
+
+            c.kineticPts.forEach(d => {
+              const val = modeC === 'pfo' ? d.lnC0Ct : (modeC === 'pzo' ? d.rel : d.invNormDiff);
+              out += drawMarkerSvg(idx, mapX(d.tau), mapY(val), col, 3.4);
+            });
+          });
+
+          // Annotate active series k1_NL vs k1_lin (or PZO/PSO)
+          if (activeComp && !activeComp.empty) {
+            const boxX = p.x + 10, boxY = p.y + 10;
+            out += `<rect x="${boxX}" y="${boxY}" width="215" height="44" rx="3" fill="rgba(255,255,255,0.92)" stroke="#e5e7eb" stroke-width="0.9" />`;
+            if (modeC === 'pfo') {
+              out += `<text x="${boxX + 8}" y="${boxY + 17}" class="annot-txt" font-weight="700">k₁,NL = ${activeComp.pfoNL.k.toFixed(4)} ± ${activeComp.pfoNL.ci95.toFixed(4)} min⁻¹</text>`;
+              out += `<text x="${boxX + 8}" y="${boxY + 34}" class="annot-txt" fill="#4b5563">k₁,lin = ${activeComp.pfoLin.k1.toFixed(4)} (Bias ${activeComp.pfoLin.biasPct >= 0 ? '+' : ''}${activeComp.pfoLin.biasPct.toFixed(1)}%)</text>`;
+            } else if (modeC === 'pzo') {
+              out += `<text x="${boxX + 8}" y="${boxY + 17}" class="annot-txt" font-weight="700">k₀ = ${activeComp.pzo.k0MgL.toFixed(4)} mg L⁻¹ min⁻¹</text>`;
+              out += `<text x="${boxX + 8}" y="${boxY + 34}" class="annot-txt" fill="#4b5563">R² = ${activeComp.pzo.r2.toFixed(4)} | RMSE = ${activeComp.pzo.rmse.toFixed(4)}</text>`;
+            } else {
+              out += `<text x="${boxX + 8}" y="${boxY + 17}" class="annot-txt" font-weight="700">k₂ = ${activeComp.pso.k2Norm.toFixed(4)} min⁻¹ (norm)</text>`;
+              out += `<text x="${boxX + 8}" y="${boxY + 34}" class="annot-txt" fill="#4b5563">R² = ${activeComp.pso.r2.toFixed(4)} | RMSE = ${activeComp.pso.rmse.toFixed(4)}</text>`;
+            }
+          }
+
+          out += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="none" stroke="#111827" stroke-width="1.25" />`;
+          out += drawInwardTicks(p, xAxis.ticks, mapX, yAxis.ticks, mapY);
+          yAxis.ticks.forEach(t => { out += `<text x="${p.x - 8}" y="${(mapY(t) + 3.5).toFixed(1)}" text-anchor="end" class="tick-txt">${t.toFixed(1)}</text>`; });
+          xAxis.ticks.forEach(t => { out += `<text x="${mapX(t).toFixed(1)}" y="${p.y + p.h + 17}" text-anchor="middle" class="tick-txt">${t.toFixed(0)}</text>`; });
+        }
+        out += `<text x="${p.x - 54}" y="${p.y - 12}" class="panel-tag">(c)</text>`;
+        out += `<text x="${p.x + p.w / 2}" y="${p.y - 12}" text-anchor="middle" class="ax-title">${titleC}</text>`;
+        out += `<text x="${p.x + p.w / 2}" y="${p.y + p.h + 40}" text-anchor="middle" class="ax-label">Illumination Time, t (min)</text>`;
+        out += `<text x="${p.x - 50}" y="${p.y + p.h / 2}" text-anchor="middle" transform="rotate(-90 ${p.x - 50} ${p.y + p.h / 2})" class="ax-label">${yLabelC}</text>`;
+      }
+
+      // ---------------------------------------------------------------------
+      // PANEL (d): Scavenger ROS Inhibition (Bidirectional +/-) OR Recyclability
+      // ---------------------------------------------------------------------
+      {
+        const p = panels[3];
+        if (state.style.panelDMode === 'scavenger') {
+          const scav = computeScavengerSummary();
+          const bars = scav.rows.filter(r => !r.isControl);
+          const minVal = Math.min(0, ...bars.map(b => b.inhibitionPct - b.inhibSdPct - 8));
+          const maxVal = Math.max(100, ...bars.map(b => b.inhibitionPct + b.inhibSdPct + 12));
+          const yAxis = niceTicks(minVal < 0 ? Math.floor(minVal / 20) * 20 : 0, Math.ceil(maxVal / 20) * 20, 6);
+          const mapY = v => p.y + p.h - ((v - yAxis.min) / (yAxis.max - yAxis.min)) * p.h;
+          const zeroY = mapY(0);
+
+          if (showGrid) {
+            yAxis.ticks.forEach(t => { out += `<line x1="${p.x}" y1="${mapY(t).toFixed(1)}" x2="${p.x + p.w}" y2="${mapY(t).toFixed(1)}" stroke="#f3f4f6" stroke-width="1" />`; });
+          }
+
+          // Zero baseline
+          out += `<line x1="${p.x}" y1="${zeroY.toFixed(1)}" x2="${p.x + p.w}" y2="${zeroY.toFixed(1)}" stroke="#111827" stroke-width="1.2" />`;
+
+          const slotW = p.w / Math.max(1, bars.length);
+          const barW = Math.min(54, slotW * 0.54);
+
+          bars.forEach((b, i) => {
+            const cx = p.x + slotW * (i + 0.5);
+            const valY = mapY(b.inhibitionPct);
+            const topY = Math.min(zeroY, valY);
+            const barH = Math.max(1, Math.abs(zeroY - valY));
+            const fill = b.isNegativeArtifact ? pal.negBar : pal.posBar;
+
+            out += `<rect x="${(cx - barW / 2).toFixed(1)}" y="${topY.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" fill="${fill}" opacity="0.88" stroke="#111827" stroke-width="0.9" />`;
+
+            // Error bar
+            if (b.inhibSdPct > 0) {
+              const eHi = mapY(b.inhibitionPct + b.inhibSdPct);
+              const eLo = mapY(b.inhibitionPct - b.inhibSdPct);
+              out += `<line x1="${cx.toFixed(1)}" y1="${eHi.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${eLo.toFixed(1)}" stroke="#111827" stroke-width="1.1" />`;
+              out += `<line x1="${(cx - 4).toFixed(1)}" y1="${eHi.toFixed(1)}" x2="${(cx + 4).toFixed(1)}" y2="${eHi.toFixed(1)}" stroke="#111827" stroke-width="1.1" />`;
+              out += `<line x1="${(cx - 4).toFixed(1)}" y1="${eLo.toFixed(1)}" x2="${(cx + 4).toFixed(1)}" y2="${eLo.toFixed(1)}" stroke="#111827" stroke-width="1.1" />`;
+            }
+
+            // Value label
+            const lblY = b.isNegativeArtifact ? (valY + 14) : (valY - 8);
+            out += `<text x="${cx.toFixed(1)}" y="${lblY.toFixed(1)}" text-anchor="middle" class="annot-txt" font-weight="700" fill="${b.isNegativeArtifact ? '#991b1b' : '#111827'}">${b.inhibitionPct >= 0 ? '+' : ''}${b.inhibitionPct.toFixed(1)}%</text>`;
+            if (b.isNegativeArtifact) {
+              out += `<text x="${cx.toFixed(1)}" y="${(valY + 25).toFixed(1)}" text-anchor="middle" class="annot-txt" font-size="8.5" fill="#991b1b">Enhancement (Artifact)</text>`;
+            }
+            out += `<text x="${cx.toFixed(1)}" y="${p.y + p.h + 16}" text-anchor="middle" class="tick-txt" font-weight="700">${escapeHtml(b.agent)}</text>`;
+            out += `<text x="${cx.toFixed(1)}" y="${p.y + p.h + 29}" text-anchor="middle" class="annot-txt" fill="#4b5563">(${escapeHtml(b.species)})</text>`;
+          });
+
+          out += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="none" stroke="#111827" stroke-width="1.25" />`;
+          yAxis.ticks.forEach(t => {
+            const yy = mapY(t);
+            out += `<line x1="${p.x}" y1="${yy.toFixed(1)}" x2="${p.x + 5}" y2="${yy.toFixed(1)}" stroke="#111827" stroke-width="1" />`;
+            out += `<text x="${p.x - 8}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" class="tick-txt">${t.toFixed(0)}</text>`;
+          });
+
+          out += `<text x="${p.x - 54}" y="${p.y - 12}" class="panel-tag">(d)</text>`;
+          out += `<text x="${p.x + p.w / 2}" y="${p.y - 12}" text-anchor="middle" class="ax-title">ROS Scavenger Inhibition (${scav.mode === 'rate' ? 'Rate k₁ Basis' : 'Final % Basis'})</text>`;
+          out += `<text x="${p.x - 50}" y="${p.y + p.h / 2}" text-anchor="middle" transform="rotate(-90 ${p.x - 50} ${p.y + p.h / 2})" class="ax-label">Inhibition (%)</text>`;
+        } else {
+          // Recyclability Bar Chart
+          const cyc = state.recyclability;
+          const yTicks = [0, 20, 40, 60, 80, 100];
+          const mapY = v => p.y + p.h - (Math.max(0, Math.min(112, v)) / 112) * p.h;
+          if (showGrid) {
+            yTicks.forEach(t => { out += `<line x1="${p.x}" y1="${mapY(t).toFixed(1)}" x2="${p.x + p.w}" y2="${mapY(t).toFixed(1)}" stroke="#f3f4f6" stroke-width="1" />`; });
+          }
+          const slotW = p.w / cyc.length;
+          const barW = Math.min(50, slotW * 0.54);
+          cyc.forEach((c, i) => {
+            const cx = p.x + slotW * (i + 0.5);
+            const vy = mapY(c.degPct);
+            out += `<rect x="${(cx - barW / 2).toFixed(1)}" y="${vy.toFixed(1)}" width="${barW.toFixed(1)}" height="${(p.y + p.h - vy).toFixed(1)}" fill="${pal.posBar}" opacity="0.86" stroke="#111827" stroke-width="0.9" />`;
+            if (c.sdPct > 0) {
+              const eHi = mapY(c.degPct + c.sdPct), eLo = mapY(c.degPct - c.sdPct);
+              out += `<line x1="${cx.toFixed(1)}" y1="${eHi.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${eLo.toFixed(1)}" stroke="#111827" stroke-width="1.1" />`;
+              out += `<line x1="${(cx - 4).toFixed(1)}" y1="${eHi.toFixed(1)}" x2="${(cx + 4).toFixed(1)}" y2="${eHi.toFixed(1)}" stroke="#111827" stroke-width="1.1" />`;
+              out += `<line x1="${(cx - 4).toFixed(1)}" y1="${eLo.toFixed(1)}" x2="${(cx + 4).toFixed(1)}" y2="${eLo.toFixed(1)}" stroke="#111827" stroke-width="1.1" />`;
+            }
+            out += `<text x="${cx.toFixed(1)}" y="${(vy - 8).toFixed(1)}" text-anchor="middle" class="annot-txt" font-weight="700">${c.degPct.toFixed(1)}%</text>`;
+            out += `<text x="${cx.toFixed(1)}" y="${p.y + p.h + 18}" text-anchor="middle" class="tick-txt">${escapeHtml(c.cycle)}</text>`;
+          });
+          out += `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" fill="none" stroke="#111827" stroke-width="1.25" />`;
+          yTicks.forEach(t => {
+            const yy = mapY(t);
+            out += `<line x1="${p.x}" y1="${yy.toFixed(1)}" x2="${p.x + 5}" y2="${yy.toFixed(1)}" stroke="#111827" stroke-width="1" />`;
+            out += `<text x="${p.x - 8}" y="${(yy + 3.5).toFixed(1)}" text-anchor="end" class="tick-txt">${t}</text>`;
+          });
+          out += `<text x="${p.x - 54}" y="${p.y - 12}" class="panel-tag">(d)</text>`;
+          out += `<text x="${p.x + p.w / 2}" y="${p.y - 12}" text-anchor="middle" class="ax-title">5-Cycle Recyclability Stability</text>`;
+          out += `<text x="${p.x - 50}" y="${p.y + p.h / 2}" text-anchor="middle" transform="rotate(-90 ${p.x - 50} ${p.y + p.h / 2})" class="ax-label">Removal Efficiency (%)</text>`;
+        }
+      }
+
+      svg.innerHTML = out;
+    }
+
+    // =========================================================================
+    // PEER-REVIEW-SAFE RESULTS & DISCUSSION DRAFT GENERATOR
+    // =========================================================================
+    function renderResultsDraft() {
+      const box = document.getElementById('resultsDraftBox');
+      const active = getActiveSeries();
+      const comp = active ? computed[active.id] : null;
+      if (!comp || comp.empty) {
+        box.textContent = 'Upload UV-Vis spectra or load a demo dataset to generate a peer-review-safe Results & Discussion paragraph.';
+        return;
+      }
+
+      const scav = computeScavengerSummary();
+      const refInfo = getReferenceSeriesInfo();
+      const photolSer = state.series.find(s => s.visible && s.role === 'photolysis' && computed[s.id] && !computed[s.id].empty);
+
+      const actionTerm = (state.global.tocPct !== null || state.global.codPct !== null)
+        ? 'photocatalytic decolorization and partial mineralization'
+        : 'photocatalytic chromophore decolorization';
+
+      const darkClause = comp.hasDarkPhase
+        ? `Following dark adsorption–desorption equilibration (θ_ads = ${comp.darkAdsPct.toFixed(1)}%), `
+        : '';
+
+      const photolClause = photolSer
+        ? `Control photolysis in the absence of catalyst showed negligible decay (${computed[photolSer.id].photoRemPct.toFixed(1)}%). `
+        : '';
+
+      const enhClause = (refInfo && refInfo.series.id !== active.id && refInfo.comp.pfoNL.k > 1e-6)
+        ? `, representing a ${(comp.pfoNL.k / refInfo.comp.pfoNL.k).toFixed(2)}-fold enhancement over ${refInfo.series.name} (k₁,NL = ${refInfo.comp.pfoNL.k.toFixed(4)} min⁻¹)`
+        : '';
+
+      const normClause = comp.kBet !== null
+        ? ` Normalizing for catalyst mass (${comp.reactor.massMg} mg) and BET surface area (${comp.reactor.betM2g} m² g⁻¹) yielded k/m = ${comp.kPerMass.toFixed(3)} min⁻¹ g⁻¹ and k_BET = ${comp.kBet.toExponential(2)} min⁻¹ m⁻².`
+        : (comp.kPerMass !== null ? ` Mass-normalized activity was k/m = ${comp.kPerMass.toFixed(3)} min⁻¹ g⁻¹.` : '');
+
+      const eeoClause = comp.eeo !== null
+        ? (comp.eeoInvalid
+          ? ` On a ${state.global.powerType.toLowerCase()} basis (${comp.reactor.powerW} W, ${comp.reactor.volumeMl} mL), the apparent E_EO was ${comp.eeo.toFixed(1)} kWh m⁻³ order⁻¹; however, because ${comp.bestModel !== 'PFO-NL' ? `${comp.bestModel} provided a lower RMSE than nonlinear PFO` : 'PFO R² < 0.90'}, E_EO should be interpreted cautiously and electrical energy per mass (E_EM) is recommended.`
+          : ` The IUPAC electrical energy per order (E_EO, ${state.global.powerType.toLowerCase()} basis, ${comp.reactor.powerW} W, ${comp.reactor.volumeMl} mL, ${state.global.irradianceMwCm2} mW cm⁻²) was calculated as ${comp.eeo.toFixed(1)} kWh m⁻³ order⁻¹.`)
+        : '';
+
+      const minClause = (state.global.tocPct !== null || state.global.codPct !== null)
+        ? ` Complementary mineralization assays confirmed ${state.global.tocPct !== null ? `TOC removal of ${state.global.tocPct.toFixed(1)}%` : ''}${state.global.tocPct !== null && state.global.codPct !== null ? ' and ' : ''}${state.global.codPct !== null ? `COD removal of ${state.global.codPct.toFixed(1)}%` : ''}.`
+        : ' Because UV-Vis attenuation at λ_max tracks chromophore cleavage rather than complete mineralization to CO₂ and H₂O, future TOC/COD analysis is warranted.';
+
+      const sensClause = comp.selfSensitizationAlert
+        ? ` Note: because ${state.global.pollutantName} absorbs visible light and the catalyst bandgap (${comp.reactor.bandgapEv.toFixed(2)} eV) exceeds 3.0 eV, dye self-sensitized electron injection may contribute to the observed visible-light response.`
+        : '';
+
+      const shiftClause = comp.peakShift.hasWarning
+        ? ` A ${Math.abs(comp.peakShift.delta).toFixed(1)} nm ${comp.peakShift.delta < 0 ? 'hypsochromic' : 'bathochromic'} shift in λ_max indicates stepwise intermediate transformation.`
+        : '';
+
+      const scavClause = scav.positiveRanked.length > 0
+        ? ` Radical trapping experiments (${scav.mode === 'rate' ? 'rate-constant basis' : 'final removal basis'}) suggested a primary contribution order of ${scav.orderStr}${scav.negativeArtifacts.length > 0 ? `, while ${scav.negativeArtifacts.map(a => a.agent).join(', ')} produced an apparent rate enhancement (${scav.negativeArtifacts.map(a => a.inhibitionPct.toFixed(1) + '%').join(', ')}), a known chemical-quencher artifact` : ''}; definitive ROS assignment should be confirmed with dark scavenger controls and EPR spin-trapping.`
+        : '';
+
+      box.textContent = `${darkClause}${active.name} achieved ${comp.photoRemPct.toFixed(1)}% ${actionTerm} of ${state.global.pollutantName} (λ_max = ${comp.targetLambda.toFixed(0)} nm, overall removal ${comp.overallRemPct.toFixed(1)}%) under ${state.global.lightRegime} irradiation. ${photolClause}Direct Gauss–Newton nonlinear pseudo-first-order (PFO-NL) regression on untransformed C_t/C_0 data yielded k₁,NL = ${comp.pfoNL.k.toFixed(4)} ± ${comp.pfoNL.ci95.toFixed(4)} min⁻¹ (approx. 95% CI, t₁/₂ = ${comp.pfoNL.halfLife ? comp.pfoNL.halfLife.toFixed(1) : 'N/A'} min, RMSE = ${comp.pfoNL.rmse.toFixed(4)})${enhClause}; conventional log-linearization yielded k₁,lin = ${comp.pfoLin.k1.toFixed(4)} min⁻¹ (bias = ${comp.pfoLin.biasPct >= 0 ? '+' : ''}${comp.pfoLin.biasPct.toFixed(1)}%). ${comp.bestModel === 'Negligible' ? `Apparent photocatalytic decay across the light-phase interval was negligible (PFO-NL RMSE = ${comp.bestRmse.toFixed(4)}).` : `Across all four evaluated kinetic models in C_t/C_0 space (including linearized PFO), ${comp.bestModel} provided the lowest RMSE (${comp.bestRmse.toFixed(4)}).`}${normClause}${eeoClause}${minClause}${sensClause}${shiftClause}${scavClause}`;
+    }
+
+    function copyDraftParagraph() {
+      copyToClipboardSafe(document.getElementById('resultsDraftBox').textContent, 'Copied peer-review-safe Results & Discussion paragraph');
+    }
+
+    function copyWordTable() {
+      const visible = state.series.filter(s => s.visible && computed[s.id] && !computed[s.id].empty);
+      const headers = ['Catalyst Series', 'Dark θ_ads (%)', 'Photo (%)', 'k1_NL ± 95% CI (min^-1)', 'k1_lin (min^-1)', 'Lin Bias (%)', 'PZO k0 (mg/L·min)', 'PSO k2', 'Best Fit (RMSE)', 'k_BET (min^-1 m^-2)', 'E_EO (kWh/m^3)'];
+      const lines = [headers.join('\t')];
+      visible.forEach(s => {
+        const c = computed[s.id];
+        lines.push([
+          s.name, c.hasDarkPhase ? c.darkAdsPct.toFixed(1) : '—', c.photoRemPct.toFixed(1),
+          `${c.pfoNL.k.toFixed(4)} ± ${c.pfoNL.ci95.toFixed(4)}`, c.pfoLin.k1.toFixed(4), c.pfoLin.biasPct.toFixed(1),
+          c.pzo.k0MgL.toFixed(4), c.pso.k2Norm.toFixed(4), `${c.bestModel} (${c.bestRmse.toFixed(4)})`,
+          c.kBet !== null ? c.kBet.toExponential(2) : 'N/A', c.eeo !== null ? c.eeo.toFixed(1) : 'N/A'
+        ].join('\t'));
+      });
+      copyToClipboardSafe(lines.join('\n'), 'Copied tab-separated Word/Excel kinetics table');
+    }
+
+    // =========================================================================
+    // FREE CLIENT-SIDE EXPORTS (SVG, 300-DPI PNG, 5-SHEET EXCEL)
+    // =========================================================================
+    function downloadVectorSvg() {
+      const svgEl = document.getElementById('publicationSvg');
+      const serializer = new XMLSerializer();
+      const source = '<?xml version="1.0" standalone="no"?>\r\n' + serializer.serializeToString(svgEl);
+      const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `PhotoCat_v3_3_1_${state.global.pollutantName.replace(/\s+/g, '_')}_Figure.svg`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast('Downloaded Vector SVG figure');
+    }
+
+    function downloadHighResPng() {
+      const svgEl = document.getElementById('publicationSvg');
+      const serializer = new XMLSerializer();
+      const svgStr = serializer.serializeToString(svgEl);
+      const blob = new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const img = new Image();
+      img.onload = () => {
+        const scale = 3; // 3360 × 2520 px; 300-DPI-equivalent only when placed at 11.2 × 8.4 in
+        const canvas = document.createElement('canvas');
+        canvas.width = 1120 * scale;
+        canvas.height = 840 * scale;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = `PhotoCat_v3_3_1_${state.global.pollutantName.replace(/\s+/g, '_')}_3360x2520.png`;
+        a.click();
+        showToast('Downloaded 3360 × 2520 px PNG (DPI metadata is not embedded)');
+      };
+      img.src = url;
+    }
+
+    function downloadExcelWorkbook() {
+      if (typeof XLSX === 'undefined') {
+        showToast('SheetJS library not loaded yet', '!');
+        return;
+      }
+      const wb = XLSX.utils.book_new();
+      const visible = state.series.filter(s => s.visible && computed[s.id] && !computed[s.id].empty);
+
+      // Sheet 1: Kinetics_&_Energy_Summary
+      const s1Rows = visible.map(s => {
+        const c = computed[s.id];
+        return {
+          Catalyst_Series: s.name, Role: s.role, Pollutant: state.global.pollutantName,
+          Lambda_Max_nm: Number(c.targetLambda.toFixed(1)), Dark_Ads_Pct: Number(c.darkAdsPct.toFixed(2)),
+          Photo_Removal_Pct: Number(c.photoRemPct.toFixed(2)), Overall_Removal_Pct: Number(c.overallRemPct.toFixed(2)),
+          k1_NL_min_inv: Number(c.pfoNL.k.toFixed(5)), k1_NL_95CI: Number(c.pfoNL.ci95.toFixed(5)),
+          Half_Life_min: c.pfoNL.halfLife ? Number(c.pfoNL.halfLife.toFixed(2)) : 'N/A',
+          k_per_Mass_min_inv_g_inv: c.kPerMass !== null ? Number(c.kPerMass.toFixed(4)) : 'N/A',
+          k_BET_min_inv_m2_inv: c.kBet !== null ? Number(c.kBet.toExponential(3)) : 'N/A',
+          EEO_kWh_m3_order: c.eeo !== null ? Number(c.eeo.toFixed(2)) : 'N/A',
+          EEO_Validity: c.eeo === null ? 'N/A' : (c.eeoInvalid ? 'Caution (Non-First-Order)' : 'Valid'),
+          Power_Basis: state.global.powerType, Lamp_Power_W: c.reactor.powerW, Reactor_Volume_mL: c.reactor.volumeMl, Catalyst_Mass_mg: c.reactor.massMg, BET_m2_g: c.reactor.betM2g, Irradiance_mW_cm2: state.global.irradianceMwCm2, Light_Regime: state.global.lightRegime, Baseline_Mode: state.global.baselineMode, TOC_Removal_Pct: state.global.tocPct ?? 'Not Measured', COD_Removal_Pct: state.global.codPct ?? 'Not Measured',
+        };
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s1Rows), 'Kinetics_&_Energy_Summary');
+
+      // Sheet 2: Model_Comparison_RMSE
+      const s2Rows = visible.map(s => {
+        const c = computed[s.id];
+        return {
+          Catalyst_Series: s.name, Best_Model_Lowest_RMSE: c.bestModel, Model_Selection: 'Lowest RMSE in Ct/C0 space (all models evaluated on same light-phase points; origin-constrained R2 may be negative for poor fits)',
+          PFO_NL_k1: Number(c.pfoNL.k.toFixed(5)), PFO_NL_R2: Number(c.pfoNL.r2.toFixed(4)), PFO_NL_RMSE: Number(c.pfoNL.rmse.toFixed(5)),
+          PFO_Lin_k1: Number(c.pfoLin.k1.toFixed(5)), PFO_Lin_R2: Number(c.pfoLin.r2.toFixed(4)), PFO_Lin_Bias_Pct: Number(c.pfoLin.biasPct.toFixed(2)), PFO_Lin_RMSE: Number(c.pfoLin.rmse.toFixed(5)),
+          PZO_k0_mgL_min: Number(c.pzo.k0MgL.toFixed(5)), PZO_R2: Number(c.pzo.r2.toFixed(4)), PZO_RMSE: Number(c.pzo.rmse.toFixed(5)),
+          PSO_k2_norm: Number(c.pso.k2Norm.toFixed(5)), PSO_R2: Number(c.pso.r2.toFixed(4)), PSO_RMSE: Number(c.pso.rmse.toFixed(5)),
+        };
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s2Rows), 'Model_Comparison_RMSE');
+
+      // Sheet 3: TimeSeries_Data
+      const s3Rows = [];
+      visible.forEach(s => {
+        computed[s.id].fullCurve.forEach(pt => {
+          s3Rows.push({
+            Catalyst_Series: s.name, Label: pt.label, Time_min: pt.timeMin, Phase: pt.phase,
+            Peak_Absorbance: Number(pt.abs.toFixed(4)), Ct_over_Cinit: Number(pt.ratioInit.toFixed(4)),
+            Ct_over_C0_Light: Number(pt.ratioLight.toFixed(4)), SD_Ratio: pt.sdRatio,
+            Overall_Removal_Pct: Number(pt.degOverallPct.toFixed(2)),
+          });
+        });
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s3Rows), 'TimeSeries_Data');
+
+      // Sheet 4: Merged_UVVis_Spectra (Active Series)
+      const active = getActiveSeries();
+      const activeComp = active ? computed[active.id] : null;
+      const specRows = [];
+      if (activeComp && !activeComp.empty) {
+        const specs = activeComp.processedAll.filter(sp => sp.included && sp.corrected.length >= 2);
+        if (specs.length > 0) {
+          specs[0].corrected.forEach(pt => {
+            const row = { Wavelength_nm: pt.wl };
+            specs.forEach(sp => { row[sp.label] = Number(interpolateAbs(sp.corrected, pt.wl).toFixed(4)); });
+            specRows.push(row);
+          });
+        }
+      }
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(specRows.length ? specRows : [{ Note: 'No raw spectra in active series' }]), 'Merged_UVVis_Spectra');
+
+      // Sheet 5: Scavenger_&_Recyclability
+      const scav = computeScavengerSummary();
+      const s5Rows = scav.rows.map(r => ({
+        Assay: 'Scavenger', Agent_or_Cycle: r.agent, Target_ROS: r.species,
+        Metric_Mode: scav.mode === 'rate' ? 'k1 (min^-1)' : 'Final Deg (%)',
+        Value: r.val, SD: r.sd, Inhibition_Pct: Number(r.inhibitionPct.toFixed(2)),
+        Artifact_Flag: r.isNegativeArtifact ? 'Enhancement (Artifact)' : 'Normal',
+      }));
+      state.recyclability.forEach(c => {
+        s5Rows.push({
+          Assay: 'Recyclability', Agent_or_Cycle: c.cycle, Target_ROS: '—',
+          Metric_Mode: 'Removal (%)', Value: c.degPct, SD: c.sdPct, Inhibition_Pct: '—', Artifact_Flag: 'Normal',
+        });
+      });
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(s5Rows), 'Scavenger_&_Recyclability');
+
+      XLSX.writeFile(wb, `PhotoCat_Studio_v3_3_1_${state.global.pollutantName.replace(/\s+/g, '_')}.xlsx`);
+      showToast('Downloaded 5-sheet Excel workbook (.xlsx)');
+    }
+
+    // =========================================================================
+    // MATERIAL SCREENING + SYNTHESIS PLANNING (heuristic, literature validation required)
+    // =========================================================================
+    const materialLibrary = [
+      {id:'TiO2',name:'TiO₂',family:'Metal oxide',eg:3.2,light:'uv',cost:5,stability:5,route:['hydro','solid','green'],targets:['dye','antibiotic','phenol','mixed'],notes:'Robust benchmark; usually UV-active unless modified or sensitized.',routeText:'Common routes: sol–gel or hydrothermal synthesis, followed by controlled drying/crystallization. Establish phase (anatase/rutile), crystallite size and surface area; avoid assuming a single calcination temperature suits every precursor.'},
+      {id:'ZnO',name:'ZnO',family:'Metal oxide',eg:3.2,light:'uv',cost:5,stability:3,route:['hydro','solid','green'],targets:['dye','antibiotic','phenol'],notes:'Low-cost UV-active oxide; check photocorrosion and pH-dependent stability.',routeText:'Common routes: precipitation or hydrothermal growth from zinc salts with controlled pH. Wash to neutral conductivity, dry, and characterize phase/morphology. Evaluate zinc leaching and reuse before claiming stability.'},
+      {id:'g-C3N4',name:'Graphitic carbon nitride (g-C₃N₄)',family:'Polymeric semiconductor',eg:2.7,light:'visible',cost:5,stability:4,route:['solid','green'],targets:['dye','antibiotic','phenol','mixed'],notes:'Visible-light candidate; often limited by charge recombination and surface area.',routeText:'Typically prepared by thermal condensation of nitrogen-rich precursors (e.g. urea or melamine) in a covered, heat-resistant vessel using a properly ventilated furnace. Thermal decomposition can release irritating gases: use institutional risk assessment, suitable exhaust and approved protocols. Compare bulk and exfoliated forms.'},
+      {id:'BiVO4',name:'BiVO₄',family:'Visible-light oxide',eg:2.4,light:'visible',cost:2,stability:4,route:['hydro','solid'],targets:['antibiotic','phenol','mixed','dye'],notes:'Visible-light absorber; charge transport and vanadium/bismuth leaching need assessment.',routeText:'Common research routes include controlled precipitation or hydrothermal synthesis from bismuth and vanadium precursors. Control Bi:V stoichiometry and phase; assess photocorrosion and metal leaching. Vanadium compounds require careful chemical hygiene and waste handling.'},
+      {id:'CuO',name:'CuO',family:'Transition-metal oxide',eg:1.5,light:'visible',cost:4,stability:2,route:['hydro','solid','green'],targets:['dye','antibiotic','phenol'],notes:'Visible absorber and low-cost; copper leaching, recombination and toxicity are important controls.',routeText:'Often obtained by controlled precipitation from copper salts followed by oxidation/thermal treatment. Verify phase purity and quantify dissolved Cu after reaction; include dark adsorption, photolysis and leaching controls.'},
+      {id:'WO3',name:'WO₃',family:'Visible-light oxide',eg:2.7,light:'visible',cost:2,stability:4,route:['hydro','solid'],targets:['antibiotic','phenol','mixed'],notes:'Visible-light response; conduction-band position can limit reduction pathways.',routeText:'Hydrothermal or precursor-decomposition routes are common. Characterize phase and oxidation state; evaluate pH-dependent stability and dissolved tungsten. Do not infer ROS mechanism from scavenger tests alone.'},
+      {id:'Fe2O3',name:'α-Fe₂O₃ (hematite)',family:'Earth-abundant oxide',eg:2.1,light:'visible',cost:5,stability:4,route:['hydro','solid','green'],targets:['dye','antibiotic','phenol','mixed'],notes:'Abundant visible absorber; short carrier diffusion length and recombination can constrain activity.',routeText:'Can be prepared by controlled precipitation or hydrothermal routes and phase-forming heat treatment. Confirm hematite phase, morphology and surface area; assess iron leaching and distinguish adsorption from photodegradation.'},
+      {id:'ZnFe2O4',name:'ZnFe₂O₄',family:'Spinel ferrite',eg:1.9,light:'visible',cost:4,stability:3,route:['hydro','solid'],targets:['dye','antibiotic','mixed'],notes:'Magnetically recoverable spinel candidate; verify phase, magnetic recovery and metal leaching.',routeText:'Common routes include co-precipitation, hydrothermal synthesis or solid-state reaction with controlled Zn:Fe ratio. Confirm spinel phase (XRD), magnetic response and Zn/Fe leaching; magnetic separation does not prove complete recovery.'},
+      {id:'ZnO-gCN',name:'ZnO / g-C₃N₄ composite',family:'Semiconductor heterojunction',eg:2.6,light:'visible',cost:4,stability:3,route:['hydro','solid','green'],targets:['dye','antibiotic','phenol','mixed'],notes:'Heterojunction hypothesis may improve charge separation; interface evidence is essential.',routeText:'Prepare and characterize each component independently, then assemble by a justified deposition or thermal-coupling route. Screen composition systematically; support the proposed band alignment with suitable evidence rather than assigning a Z-scheme/type-II mechanism from activity alone.'}
+    ];
+    function updateMaterialAdvisor() {
+      const target = document.getElementById('matTarget')?.value || 'dye';
+      const light = document.getElementById('matLight')?.value || 'visible';
+      const priority = document.getElementById('matPriority')?.value || 'balanced';
+      const method = document.getElementById('matMethod')?.value || 'any';
+      const ranked = materialLibrary.map(m => {
+        let score = 45;
+        if (m.targets.includes(target)) score += 18; else score -= 12;
+        if (light === 'uv') score += m.light === 'uv' ? 18 : 5;
+        if (light === 'visible') score += m.light === 'visible' ? 18 : -8;
+        if (light === 'solar') score += m.light === 'visible' ? 14 : 0;
+        if (priority === 'lowcost') score += m.cost * 4;
+        if (priority === 'stability') score += m.stability * 5;
+        if (priority === 'visible') score += m.light === 'visible' ? 14 : -8;
+        if (priority === 'balanced') score += (m.cost + m.stability) * 2;
+        if (method !== 'any') score += m.route.includes(method) ? 8 : -15;
+        return {...m, score:Math.max(0,Math.min(100,score))};
+      }).sort((a,b)=>b.score-a.score);
+      document.getElementById('materialResults').innerHTML = ranked.slice(0,5).map((m,i)=>`<div class="border border-gray-200 rounded-md p-3 ${i===0?'bg-gray-50 border-gray-400':''}"><div class="flex items-center justify-between gap-2"><strong class="text-sm">${i+1}. ${m.name}</strong><span class="text-[10px] font-mono px-2 py-1 rounded bg-white border border-gray-200">Screen score ${m.score}/100</span></div><div class="text-[10px] uppercase tracking-wide text-gray-500 mt-1">${m.family} · Eg ~${m.eg} eV · ${m.light==='uv'?'UV-biased':'visible-light candidate'}</div><p class="text-[11px] text-gray-600 mt-1">${m.notes}</p><button onclick="selectSynthesisMaterial('${m.id}')" class="mt-2 text-[11px] font-semibold underline">Plan synthesis / controls</button></div>`).join('') + `<p class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded p-2">Scores are transparent rule-based triage, not ML predictions, literature novelty scores, or guaranteed performance. Cost and stability inputs are coarse ordinal assumptions, not sourced market or durability measurements. Confirm bandgap, band edges, toxicity, leaching and pollutant-specific evidence from primary papers.</p>`;
+      const sel=document.getElementById('synthesisMaterial');
+      if(sel && !sel.options.length) sel.innerHTML=materialLibrary.map(m=>`<option value="${m.id}">${m.name}</option>`).join('');
+      renderSynthesisPlan();
+    }
+    function selectSynthesisMaterial(id) { document.getElementById('synthesisMaterial').value=id; renderSynthesisPlan(); }
+    function renderSynthesisPlan() {
+      const id=document.getElementById('synthesisMaterial')?.value || 'g-C3N4';
+      const m=materialLibrary.find(x=>x.id===id); if(!m) return;
+      document.getElementById('synthesisPlan').innerHTML=`<p><strong>${m.name}</strong> — ${m.routeText}</p><p class="mt-2"><strong>Minimum characterization:</strong> XRD (phase), UV–Vis DRS (absorption/bandgap estimate), FTIR/Raman (bonding), SEM/TEM-EDS (morphology/composition), BET (surface area), and XPS where surface chemistry/mechanism claims require it.</p><p class="mt-2"><strong>Photocatalysis controls:</strong> pollutant + light without catalyst (photolysis); pollutant + catalyst in dark (adsorption); catalyst + light without pollutant (stability/leaching); benchmark reference catalyst; replicate runs; pH and dissolved-metal analysis; TOC/COD where mineralization is claimed.</p><p class="mt-2 text-amber-800"><strong>Safety:</strong> this is a route-planning outline, not a step-by-step synthesis SOP. Check precursor SDS, institutional risk assessment, ventilation, furnace compatibility and hazardous-waste rules before lab work.</p>`;
+    }
+    function assessNoveltyClaim() {
+      const claim=document.getElementById('noveltyClaim').value.trim();
+      const out=document.getElementById('noveltyAssessment');
+      if(!claim){out.textContent='Enter a proposed material–pollutant–light–application combination first.';return;}
+      const checks=[['Material/composition',/(?:^|[\s(/,-])(TiO2|TiO₂|ZnO|g-C.?N.?|BiVO4|BiVO₄|CuO|WO3|WO₃|Fe2O3|Fe₂O₃|ZnFe2O4|ZnFe₂O₄|composite|heterojunction|doped)(?=$|[\s)/,.-])/i.test(claim)],['Target pollutant',/dye|methylene|tetracycline|antibiotic|phenol|wastewater|pollutant/i.test(claim)],['Illumination / operating condition',/visible|solar|UV|pH|light|irradi/i.test(claim)],['Real-world relevance or matrix',/real water|river|groundwater|effluent|saline|reuse|matrix/i.test(claim)],['Mechanistic or performance hypothesis',/ROS|radical|charge|separation|mineral|TOC|mechanism|kinetic/i.test(claim)]];
+      out.innerHTML=`<p class="font-semibold mb-1">Gap-definition checklist (not a novelty verdict)</p>${checks.map(([n,ok])=>`<div class="flex gap-2 py-0.5"><span>${ok?'✓':'○'}</span><span>${n}: ${ok?'mentioned':'not explicit'}</span></div>`).join('')}<p class="mt-2">Next, search recent reviews and primary studies for the exact material composition + pollutant + light source + water matrix. Compare synthesis route, controls, mineralization, leaching, reusability and mechanism evidence. A combination that is merely less common is not automatically novel.</p><p class="mt-2 text-amber-800">Do not write “first report” until a documented, reproducible literature search supports it. This local checklist does not query publication databases.</p>`;
+    }
+
+    // =========================================================================
+    // INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      state = loadSavedState();
+      setupUploadListeners();
+      syncAllControls();
+      recomputeAndRender();
+      updateMaterialAdvisor();
+    });
+  </script>
+</body>
+</html>
