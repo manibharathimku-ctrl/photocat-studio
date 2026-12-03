@@ -1,4 +1,5 @@
-# PhotoCat Studio (v3.3.1)
+# PhotoCat Studio (v3.3.2)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24796247.svg)](https://doi.org/10.5281/zenodo.24796247)
 
 A zero-installation, client-side browser workbench for **UV–Vis photocatalytic spectral analysis**, **four-model nonlinear kinetic modelling**, **residual & methodological diagnostics**, **catalyst mass and BET surface-area normalization ($k/m$, $k_{\text{BET}}$)**, and **IUPAC electrical energy per order ($E_{\text{EO}}$)** analysis.
 
@@ -63,3 +64,20 @@ Built-in demonstration datasets are synthetic and serve solely to illustrate sof
 ## License
 
 Released under the **MIT License**. See [LICENSE](LICENSE).
+## Citation
+
+If you use **PhotoCat Studio** in your research, please cite it as:
+
+> Subramaniam, M. B. (2026). *PhotoCat Studio* (v3.3.2). Zenodo. https://doi.org/10.5281/zenodo.24796247
+
+```bibtex
+@software{subramaniam_2026_photocat_studio,
+  author       = {Subramaniam, Mani Bharathi},
+  title        = {PhotoCat Studio},
+  year         = 2026,
+  publisher    = {Zenodo},
+  version      = {v3.3.2},
+  doi          = {10.5281/zenodo.24796247},
+  url          = {https://doi.org/10.5281/zenodo.24796247}
+}
+```
